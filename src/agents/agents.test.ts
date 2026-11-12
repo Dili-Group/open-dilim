@@ -384,6 +384,33 @@ describe("agent customer (Official Account)", () => {
     expect(systemText(provider.seen[0])).toContain("Cửa DUY NHẤT được khuyên ngưng: hạn in trên hộp đã qua");
   });
 
+  // Transcript Zalo OA 12/11/2026: khách gửi sticker rồi ảnh hộp thuốc, không gõ gì → agent soi
+  // ảnh, đoán nghi hàng giả, xin số. Khách chưa hỏi gì → hỏi lại, không gọi LLM.
+  test("mở đầu bằng sticker → trả câu mẫu, KHÔNG gọi LLM", async () => {
+    const provider = new ScriptedProvider([]);
+    const registry = buildAgentRegistry(agentDeps(provider));
+    const opening: HistoryEntry = { conversationId: "c1", msgId: "m1", senderId: "u1", isGroup: false, role: "user", text: "", sticker: true, ts: Date.now() };
+    const result = await registry.resolve(AgentType.Customer).run({ identity: GUEST, history: [opening] });
+    expect(result).toEqual({ status: "reply", text: "Dạ anh/chị cần em hỗ trợ gì ạ?" });
+    expect(provider.seen).toHaveLength(0);
+  });
+
+  test("ảnh kèm câu hỏi → vẫn qua model, prompt có luật CHƯA RÕ Ý", async () => {
+    const provider = new ScriptedProvider([
+      { stopReason: "end_turn", content: [{ type: "text", text: "dạ" }] },
+    ]);
+    const registry = buildAgentRegistry(agentDeps(provider));
+    const asked: HistoryEntry = {
+      conversationId: "c1", msgId: "m1", senderId: "u1", isGroup: false, role: "user",
+      text: "hàng này thật không em",
+      imageUrl: "https://cdn.zalo.me/a.jpg",
+      ts: Date.now(),
+    };
+    await registry.resolve(AgentType.Customer).run({ identity: GUEST, history: [asked] });
+    expect(provider.seen).toHaveLength(1);
+    expect(systemText(provider.seen[0])).toContain("CHƯA RÕ Ý");
+  });
+
   test("sale-facebook: cùng hàng rào người chưa xác thực, và không tự tạo đơn", async () => {
     const provider = new ScriptedProvider([
       { stopReason: "end_turn", content: [{ type: "text", text: "dạ" }] },

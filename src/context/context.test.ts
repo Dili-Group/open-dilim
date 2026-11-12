@@ -312,6 +312,17 @@ describe("assembleTurnContext — messages", () => {
     expect(text.indexOf(url)).toBeGreaterThan(closeTag);
   });
 
+  test("tin sticker → ghi chú 'không kèm chữ' NGOÀI vùng dữ liệu, không thành tin trống", async () => {
+    const ctx = await assembleTurnContext(sources(), {
+      history: [entry({ text: "", sticker: true })],
+    });
+    const text = (ctx.messages[0]?.content[0] as { text: string }).text;
+
+    expect(text).toContain("sticker/ảnh động, không kèm chữ");
+    const closeTag = text.lastIndexOf("</");
+    expect(text.indexOf("sticker/ảnh động")).toBeGreaterThan(closeTag);
+  });
+
   test("tin kèm file → ghi chú url + tên file NGOÀI vùng dữ liệu, chỉ là con trỏ", async () => {
     const url = "https://cdn.dili.vn/a/bang-ke.xlsx";
     const ctx = await assembleTurnContext(sources(), {

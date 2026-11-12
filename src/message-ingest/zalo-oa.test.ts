@@ -134,6 +134,20 @@ describe("ZaloOaIngestor.parse", () => {
     expect(ingestor.parse("chuỗi trần")).toEqual([]);
   });
 
+  test("user_send_sticker / user_send_gif → cờ sticker; tin chữ thì không", () => {
+    const sticker = userSendText({
+      event_name: "user_send_sticker",
+      message: { msg_id: "st1", attachments: [{ type: "sticker", payload: { id: "x" } }] },
+    });
+    expect(ingestor.parse(sticker)[0]?.sticker).toBe(true);
+    expect(ingestor.parse(sticker)[0]?.text).toBe("");
+
+    const gif = userSendText({ event_name: "user_send_gif", message: { msg_id: "g1" } });
+    expect(ingestor.parse(gif)[0]?.sticker).toBe(true);
+
+    expect(ingestor.parse(userSendText())[0]?.sticker).toBeUndefined();
+  });
+
   test("attachments ảnh → lấy url; link không http(s) → bỏ", () => {
     const withImage = userSendText({
       event_name: "user_send_image",

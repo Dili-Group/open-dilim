@@ -46,6 +46,9 @@ const MESSAGE_EVENTS: ReadonlySet<string> = new Set([
   "user_send_video",
 ]);
 
+/** Event không mang chữ hay câu hỏi nào — chỉ là biểu cảm. */
+const STICKER_EVENTS: ReadonlySet<string> = new Set(["user_send_sticker", "user_send_gif"]);
+
 export class ZaloOaIngestor implements Ingestor {
   readonly supportsThreadSettings = true as const;
 
@@ -132,6 +135,7 @@ export class ZaloOaIngestor implements Ingestor {
       senderId,
       ...(imageUrl === undefined ? {} : { imageUrl }),
       ...(file ?? {}),
+      ...(STICKER_EVENTS.has(eventName) ? { sticker: true } : {}),
       // Webhook OA KHÔNG kèm tên hiển thị (phải gọi API profile riêng) → agent gọi theo vai.
       isGroup: false,
       addressedToAgent: true,

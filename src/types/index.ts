@@ -68,6 +68,11 @@ export interface Envelope {
   readonly fileUrl?: string;
   /** Tên file channel gửi kèm — để đoán định dạng và để gọi tên trong câu trả lời. */
   readonly fileName?: string;
+  /**
+   * true = tin là sticker/ảnh động, không mang chữ hay câu hỏi nào. Thiếu cờ thì tin sticker vào
+   * context như tin TRỐNG, model tưởng mất nội dung và trả lời "em chưa thấy nội dung".
+   */
+  readonly sticker?: boolean;
   readonly mentions: readonly Mention[];
   readonly ts: number;             // event time (ms epoch)
 }
@@ -98,6 +103,8 @@ export interface HistoryEntry {
   readonly fileUrl?: string;
   /** Tên file lúc gửi (xem `Envelope.fileName`). */
   readonly fileName?: string;
+  /** Tin sticker/ảnh động (xem `Envelope.sticker`). */
+  readonly sticker?: boolean;
   readonly isGroup: boolean;
   /** Người dùng gõ (ingest) hay agent trả (flash reply / lượt agent). Thiếu ở entry cũ → coi là user. */
   readonly role: HistoryRole;

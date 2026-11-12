@@ -44,7 +44,7 @@ export function parseHistoryEntry(json: string): HistoryEntry | null {
   }
   if (!isRecord(raw)) return null;
   const { conversationId, msgId, senderId, senderName, text, imageUrl, fileUrl, fileName } = raw;
-  const { isGroup, ts, role } = raw;
+  const { isGroup, ts, role, sticker } = raw;
   if (typeof conversationId !== "string" || conversationId === "") return null;
   if (typeof msgId !== "string" || typeof senderId !== "string" || typeof text !== "string") {
     return null;
@@ -60,6 +60,7 @@ export function parseHistoryEntry(json: string): HistoryEntry | null {
   // Back-compat y hệt cho file tài liệu đính kèm (entry ghi trước khi có `doc_file`).
   const file = typeof fileUrl === "string" && fileUrl !== "" ? { fileUrl } : {};
   const docName = typeof fileName === "string" && fileName !== "" ? { fileName } : {};
+  const stickerFlag = sticker === true ? { sticker: true } : {};
   return {
     conversationId,
     msgId,
@@ -69,6 +70,7 @@ export function parseHistoryEntry(json: string): HistoryEntry | null {
     ...image,
     ...file,
     ...docName,
+    ...stickerFlag,
     isGroup,
     role: historyRole,
     ts,

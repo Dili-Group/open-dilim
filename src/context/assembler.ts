@@ -160,7 +160,7 @@ function toMessages(
     return {
       role: "user" as const,
       content: [
-        { type: "text" as const, text: `${prefix}: ${open}${body}${close}${imageNote(entry)}${fileNote(entry)}` },
+        { type: "text" as const, text: `${prefix}: ${open}${body}${close}${imageNote(entry)}${fileNote(entry)}${stickerNote(entry)}` },
       ],
     };
   });
@@ -204,6 +204,14 @@ function fileNote(entry: HistoryEntry | undefined): string {
   if (entry?.fileUrl === undefined) return "";
   const name = entry.fileName === undefined ? "" : ` "${entry.fileName}"`;
   return ` [file đính kèm${name}, chưa đọc nội dung — url: ${entry.fileUrl}]`;
+}
+
+/**
+ * Ghi chú sticker/ảnh động — cùng chỗ đứng với `imageNote`. Nói rõ "không có chữ" để model không
+ * coi là tin bị mất nội dung, mà là khách chưa nói mình cần gì.
+ */
+function stickerNote(entry: HistoryEntry | undefined): string {
+  return entry?.sticker === true ? " [sticker/ảnh động, không kèm chữ]" : "";
 }
 
 /** Thẻ ranh giới của lượt: hex ngẫu nhiên, đủ ngắn để không tốn token, đủ dài để không đoán ra. */

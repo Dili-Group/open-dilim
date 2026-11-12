@@ -254,6 +254,13 @@ export interface RootAgentProfile {
    * luật thuộc về người đọc của kênh (nhóm có bác sĩ, khách lẻ…), sub nào cầm lượt cũng phải theo.
    */
   readonly replyChecks?: readonly ReplyCheck[];
+  /**
+   * Câu gửi thẳng, KHÔNG gọi LLM, khi lượt là mở đầu chưa rõ ý — khách chỉ gửi sticker, ảnh không
+   * chữ hay câu chào trống, và agent chưa nói gì gần đây (runtime/unclear-opening.ts). Để model tự
+   * xử lý thì nó soi ảnh, đoán khách muốn gì rồi trả lời chuyện khách chưa hỏi.
+   * Thiếu = mọi lượt đều qua model như cũ.
+   */
+  readonly unclearOpeningReply?: string;
 }
 
 /**

@@ -30,5 +30,7 @@ export const customerProfile: RootAgentProfile = {
   memorySpec: customerSupportSpec,
   // DOC_TOOLS cùng lý do: khách gửi file đơn thuốc, phiếu xét nghiệm, hoá đơn dạng PDF.
   tools: [...COMMON_TOOLS, ...CUSTOMER_LEAD_TOOLS, ...VISION_TOOLS, ...DOC_TOOLS],
+  // Khách mở đầu bằng sticker/ảnh không chữ: hỏi lại, không đoán ảnh (agents/runtime/unclear-opening.ts).
+  unclearOpeningReply: "Dạ anh/chị cần em hỗ trợ gì ạ?",
   replyChecks: [NO_AD_DISCLAIMER, NO_CASUAL_CLOSING, NO_STOP_ADVICE, NO_MEDICAL_ADVICE, NO_CONTRADICT_CONSULTANT],
 };

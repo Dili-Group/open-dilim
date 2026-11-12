@@ -14,6 +14,7 @@ import type { ToolFactory } from "../../tools/types.ts";
 import type { DistillSpec } from "../../state/types.ts";
 import { chooseSubAgent } from "./sub-router.ts";
 import { runAgentLoop } from "./loop.ts";
+import { isUnclearOpening } from "./unclear-opening.ts";
 import type { AgentDeps, AgentRunInput, RootAgent, RootAgentProfile } from "../types.ts";
 
 class ProfileRootAgent implements RootAgent {
@@ -38,6 +39,14 @@ class ProfileRootAgent implements RootAgent {
   }
 
   async run(input: AgentRunInput): Promise<AgentResult> {
+    const openingReply = this.profile.unclearOpeningReply;
+    if (
+      openingReply !== undefined &&
+      input.proactive !== true &&
+      isUnclearOpening(input.history, Date.now())
+    ) {
+      return { status: "reply", text: openingReply };
+    }
     try {
       // Chọn sub TRƯỚC khi lắp ngữ cảnh: sub đổi prompt nền, mà assemble xong mới đổi thì phải
       // recall memory (một lần gọi embed) hai lần cho cùng một lượt.

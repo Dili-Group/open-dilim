@@ -276,6 +276,7 @@ function toHistoryEntry(e: Envelope): HistoryEntry {
     ...(e?.imageUrl === undefined ? {} : { imageUrl: e.imageUrl }),
     ...(e?.fileUrl === undefined ? {} : { fileUrl: e.fileUrl }),
     ...(e?.fileName === undefined ? {} : { fileName: e.fileName }),
+    ...(e.sticker === true ? { sticker: true } : {}),
     isGroup: e.isGroup,
     role: "user",
     ts: e.ts,
