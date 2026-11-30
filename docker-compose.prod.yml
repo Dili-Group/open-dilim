@@ -24,11 +24,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      # MCP chốt danh sách tool lúc boot: server chưa lên = agent mất tool Drive tới lần restart sau.
-      # `required: false`: chưa bật profile `drive` thì agent vẫn lên như cũ.
-      gdrive-mcp:
-        condition: service_healthy
-        required: false
     # env_file = phần còn lại (LLM key, Zalo, operational). `environment` ghi đè env_file:
     # URL hạ tầng phải trỏ DNS service name, không phải localhost như file dev.
     env_file:
@@ -129,7 +124,7 @@ services:
     networks:
       - dilim-net-prod
     volumes:
-      - ${GDRIVE_SA_KEY_FILE:-/otp/secrets/gdrive-sa.json}:/secrets/gdrive-sa.json:ro
+      - ${GDRIVE_SA_KEY_FILE:-/opt/secrets/gdrive-sa.json}:/secrets/gdrive-sa.json:ro
     healthcheck:
       test:
         - CMD

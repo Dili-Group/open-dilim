@@ -27,13 +27,6 @@ PREV_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$CONTAINER" 2>/dev/nu
 log "hiện tại: ${PREV_IMAGE:-<chưa có>} → mới: $IMAGE_REF"
 
 compose pull agent
-# gdrive-mcp không có image trên registry → build tại server. Chỉ khi profile `drive` đang bật
-# (`config --services` chỉ liệt kê service của profile đang bật); agent depends_on nó, thiếu
-# image thì `up --no-build agent` fail. Build lại cùng ARG → cache, gần như không tốn thời gian.
-if compose config --services | grep -qx gdrive-mcp; then
-  log "build gdrive-mcp"
-  compose build gdrive-mcp
-fi
 compose up -d --no-build --wait postgres redis
 
 # Mọi migrations/*.sql viết idempotent (IF NOT EXISTS) nên chạy lại mỗi deploy là an toàn.
@@ -43,6 +36,20 @@ while IFS= read -r sql; do
   compose exec -T postgres \
     sh -c 'psql -v ON_ERROR_STOP=1 --quiet -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$sql"
 done < <(find migrations -maxdepth 1 -name '*.sql' -type f | sort)
+
+# Drive MCP (profile `drive`): KHÔNG image trên registry → build tại server. Agent KHÔNG
+# depends_on nó: Drive hỏng chỉ làm agent thiếu tool Drive (MCP fail-soft), không được kéo deploy
+# hay rollback agent chết theo → lỗi ở đây chỉ log, không dừng deploy. Lên TRƯỚC agent để agent
+# boot là thấy tool. Không dùng `| grep -q`: dưới pipefail, grep thoát sớm làm compose dính
+# SIGPIPE → điều kiện sai ngẫu nhiên.
+services="$(compose config --services)"
+if [[ $'\n'"$services"$'\n' == *$'\n'gdrive-mcp$'\n'* ]]; then
+  log "build + up gdrive-mcp"
+  if ! { compose build gdrive-mcp && compose up -d --no-build --wait gdrive-mcp; }; then
+    log "CẢNH BÁO: gdrive-mcp không lên — agent chạy tiếp KHÔNG có tool Drive"
+    compose logs --tail 30 gdrive-mcp || true
+  fi
+fi
 
 if ! compose up -d --no-build --wait agent; then
   log "agent không healthy → rollback"
