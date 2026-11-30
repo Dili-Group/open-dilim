@@ -24,6 +24,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      # MCP chốt danh sách tool lúc boot: server chưa lên = agent mất tool Drive tới lần restart sau.
+      # `required: false`: chưa bật profile `drive` thì agent vẫn lên như cũ.
+      gdrive-mcp:
+        condition: service_healthy
+        required: false
     # env_file = phần còn lại (LLM key, Zalo, operational). `environment` ghi đè env_file:
     # URL hạ tầng phải trỏ DNS service name, không phải localhost như file dev.
     env_file:
@@ -107,6 +112,44 @@ services:
       resources:
         limits:
           memory: ${PG_MEMORY:-2g}
+
+  # Google Drive qua MCP → tool `mcp__drive__*` (khai trong MCP_SERVERS ở .env.prod):
+  #   MCP_SERVERS=[{"name":"drive","url":"http://gdrive-mcp:3100/mcp","tools":[...]}]
+  # Endpoint KHÔNG có auth (upstream không hỗ trợ bearer tĩnh) → KHÔNG publish port, chỉ agent
+  # trong dilim-net-prod gọi được. Thêm `ports:` ở đây = ai chạm tới port là đọc được Drive.
+  # Phạm vi đọc = đúng các folder đã share cho email service account, scope drive.readonly.
+  # Opt-in: chỉ chạy khi COMPOSE_PROFILES=drive (cần file key service account, xem .env.prod.example).
+  gdrive-mcp:
+    profiles: ["drive"]
+    build:
+      context: docker/gdrive-mcp
+    image: dilim-gdrive-mcp:v2.13.0
+    container_name: dilim-gdrive-mcp-prod
+    restart: unless-stopped
+    networks:
+      - dilim-net-prod
+    volumes:
+      - ${GDRIVE_SA_KEY_FILE:-/otp/secrets/gdrive-sa.json}:/secrets/gdrive-sa.json:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        # GET /mcp không kèm session trả 4xx — trả lời HTTP là sống.
+        - "fetch('http://127.0.0.1:3100/mcp').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: ${GDRIVE_MCP_MEMORY:-256m}
 
   redis:
     image: redis:7-alpine

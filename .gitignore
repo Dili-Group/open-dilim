@@ -3,3 +3,4 @@ taxlegal/**
 .claude/**
 .env
 .env.prod
+secrets/

@@ -114,5 +114,8 @@ export const dealerProfile: RootAgentProfile = {
   //
   // Giữ dòng này ở dev để thử. TRƯỚC KHI LÊN PROD phải chọn một trong hai: bỏ dòng này, hoặc
   // dựng cơ chế ép tham số đại lý server-side cho tool MCP (phương án B trong 10-mcp.md).
-  mcpServers: ["kho"],
+  //
+  // `drive` KHÔNG dính lỗ trên: tài liệu chung cho mọi đại lý, không có dữ liệu riêng từng người.
+  // Phạm vi = folder share cho service account, chỉ đọc (drive.readonly) — xem docker/gdrive-mcp.
+  mcpServers: ["kho", "drive"],
 };

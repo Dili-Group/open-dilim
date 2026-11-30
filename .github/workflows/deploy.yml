@@ -91,7 +91,7 @@ jobs:
           ssh_run() { ssh -i ~/.ssh/deploy_key "$USER@$HOST" "$@"; }
 
           # Server không cần clone git: CI đẩy compose + migrations + script mỗi lần deploy.
-          tar -czf bundle.tgz docker-compose.prod.yml migrations scripts/deploy-remote.sh
+          tar -czf bundle.tgz docker-compose.prod.yml migrations scripts/deploy-remote.sh docker/gdrive-mcp
           scp -i ~/.ssh/deploy_key bundle.tgz "$USER@$HOST:$PATH_ON_SERVER/"
           ssh_run "cd '$PATH_ON_SERVER' && tar -xzf bundle.tgz && rm bundle.tgz"
 

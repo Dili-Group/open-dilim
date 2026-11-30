@@ -27,6 +27,13 @@ PREV_IMAGE="$(docker inspect --format '{{.Config.Image}}' "$CONTAINER" 2>/dev/nu
 log "hiện tại: ${PREV_IMAGE:-<chưa có>} → mới: $IMAGE_REF"
 
 compose pull agent
+# gdrive-mcp không có image trên registry → build tại server. Chỉ khi profile `drive` đang bật
+# (`config --services` chỉ liệt kê service của profile đang bật); agent depends_on nó, thiếu
+# image thì `up --no-build agent` fail. Build lại cùng ARG → cache, gần như không tốn thời gian.
+if compose config --services | grep -qx gdrive-mcp; then
+  log "build gdrive-mcp"
+  compose build gdrive-mcp
+fi
 compose up -d --no-build --wait postgres redis
 
 # Mọi migrations/*.sql viết idempotent (IF NOT EXISTS) nên chạy lại mỗi deploy là an toàn.

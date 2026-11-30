@@ -90,3 +90,24 @@ Muốn số mới thì restart app. URL và token không bao giờ in ra.
   tool "cho chắc" là trả tiền cho 20 schema ở từng câu chào hỏi.
 - **Tool bị đổi tên phía server** → `pickAllowed` warn "không khai tool: …". Đọc log boot sau mỗi
   lần server ngoài lên bản mới.
+
+## Server đang nối: `drive` (Google Drive)
+
+Đại lý hỏi tài liệu nội bộ (bảng giá, chính sách, tài liệu sản phẩm) → agent đại lý tự đọc Drive
+thay vì chỉ đưa link.
+
+- Server: `piotr-agier/google-drive-mcp`, build từ source ghim tag + commit ở
+  `docker/gdrive-mcp/Dockerfile`. Chạy trong `docker-compose.prod.yml` sau profile `drive`.
+- Vì sao không dùng server chính thức `drivemcp.googleapis.com`: đang Developer Preview (phải được
+  Google duyệt), chỉ nhận OAuth người dùng hoặc service account mạo danh qua domain-wide
+  delegation (cần Super Admin Workspace), token sống 1 giờ. Server tự host dùng service account
+  trơn, chỉ cần share folder.
+- Danh tính: **service account**, scope `drive.readonly`. Phạm vi đọc = đúng các folder đã share
+  cho email service account. Muốn chặn một tài liệu → đừng share, không có hàng rào nào khác.
+- Endpoint không có auth (upstream không có bearer tĩnh) → KHÔNG publish port; chỉ agent trong
+  mạng compose gọi được.
+- Allowlist: `search`, `listFolder`, `readGoogleDoc`, `getGoogleSheetContent`. Server khai ~130
+  tool (đa số là ghi) — đừng mở thêm tool ghi; `downloadFile` cũng KHÔNG mở vì nó ghi file ra đĩa
+  của server.
+- Chưa đọc được PDF/ảnh trên Drive (server không có tool đọc PDF ra chữ). Cần thì đi qua `doc/`.
+- Không dính lỗ "MCP không có identity" của `kho`: tài liệu chung cho mọi đại lý.
