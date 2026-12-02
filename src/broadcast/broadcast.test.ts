@@ -143,6 +143,62 @@ describe("ZaloBroadcaster", () => {
     });
   });
 
+  const quote = {
+    msgId: "8552299015616",
+    cliMsgId: "1796184902327",
+    senderId: "user_555",
+    text: "đơn 123 sao rồi",
+    ts: 1796184902385,
+  };
+  const bridgeQuote = {
+    msgId: "8552299015616",
+    cliMsgId: "1796184902327",
+    content: "đơn 123 sao rồi",
+    uidFrom: "user_555",
+    ts: 1796184902385,
+  };
+
+  test("có quote → body mang quote đúng hợp đồng bridge, đi cùng mention", async () => {
+    const stub = stubFetch(Response.json({ ok: true, msgId: "m6" }));
+
+    await new ZaloBroadcaster(config).send({ ...target, replyToSenderName: "Chị Lan", quote }, "Đơn 123 đã giao.");
+
+    expect(jsonBody(stub.calls[0]?.init)).toEqual({
+      threadId: "group_777",
+      threadType: "group",
+      message: "@Chị Lan Đơn 123 đã giao.",
+      mentions: [{ pos: 0, len: "@Chị Lan".length, uid: "user_555" }],
+      quote: bridgeQuote,
+    });
+  });
+
+  test("tin gốc không có chữ (ảnh/sticker) → bỏ quote, bridge từ chối content rỗng", async () => {
+    const stub = stubFetch(Response.json({ ok: true, msgId: "m7" }));
+
+    await new ZaloBroadcaster(config).send({ ...target, quote: { ...quote, text: "  " } }, "hi");
+
+    expect(jsonBody(stub.calls[0]?.init)).toEqual({ threadId: "group_777", threadType: "group", message: "hi" });
+  });
+
+  test("gửi kèm quote hỏng → gửi lại không quote, không throw", async () => {
+    const bodies: unknown[] = [];
+    globalThis.fetch = ((_url: string, init?: RequestInit) => {
+      bodies.push(jsonBody(init));
+      return Promise.resolve(
+        bodies.length === 1
+          ? Response.json({ ok: false, error: "quote rejected" }, { status: 500 })
+          : Response.json({ ok: true, msgId: "m8" }),
+      );
+    }) as unknown as typeof fetch;
+
+    await new ZaloBroadcaster(config).send({ ...target, quote }, "hi");
+
+    expect(bodies).toEqual([
+      { threadId: "group_777", threadType: "group", message: "hi", quote: bridgeQuote },
+      { threadId: "group_777", threadType: "group", message: "hi" },
+    ]);
+  });
+
   test("chat 1-1 → threadType user", async () => {
     const stub = stubFetch(Response.json({ ok: true, msgId: "m1" }));
 

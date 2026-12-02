@@ -493,6 +493,43 @@ describe("handleEnvelope", () => {
     expect(broadcaster.sent[0]!.target.conversationId).toBe("c1");
   });
 
+  /** History có sẵn tin m1 của người hỏi — như ingest đã ghi trước khi worker chạy. */
+  async function seededHistory(): Promise<MemoryHistoryStore> {
+    const history = new MemoryHistoryStore();
+    await history.append({ conversationId: "c1", msgId: "m1", senderId: "u1", text: "chào", isGroup: false, role: "user", ts: 1 });
+    return history;
+  }
+
+  test("Zalo có cliMsgId → quote tin người hỏi, CHỈ ở tin đầu khi tách nhiều tin", async () => {
+    const provider = new ScriptedProvider([
+      { stopReason: "end_turn", content: [{ type: "text", text: "đoạn một\n---\nđoạn hai" }] },
+    ]);
+    const { ctx, broadcaster } = makeCtx(provider, { role: "guest", senderId: "u1" }, await seededHistory());
+
+    await handleEnvelope(ctx, makeEnvelope({ cliMsgId: "cli1", text: "đơn 123 sao rồi", ts: 1796184902385 }));
+
+    expect(broadcaster.sent).toHaveLength(2);
+    expect(broadcaster.sent[0]!.target.quote).toEqual({
+      msgId: "m1",
+      cliMsgId: "cli1",
+      senderId: "u1",
+      text: "đơn 123 sao rồi",
+      ts: 1796184902385,
+    });
+    expect(broadcaster.sent[1]!.target.quote).toBeUndefined();
+  });
+
+  test("không có cliMsgId → không quote", async () => {
+    const provider = new ScriptedProvider([
+      { stopReason: "end_turn", content: [{ type: "text", text: "xin chào" }] },
+    ]);
+    const { ctx, broadcaster } = makeCtx(provider, { role: "guest", senderId: "u1" }, await seededHistory());
+
+    await handleEnvelope(ctx, makeEnvelope());
+
+    expect(broadcaster.sent[0]!.target.quote).toBeUndefined();
+  });
+
   // Phòng chuyên dụng: tin không @agent mang cờ intentGate — model phán quyết quyết có chạy lượt.
   describe("cổng ý định phòng chuyên dụng", () => {
     const room = xacNhanRoom("G-XN");

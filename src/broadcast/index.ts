@@ -8,7 +8,7 @@ export { MessengerTypingSender } from "./messenger-typing.ts";
 export { ZaloOaTokenSource } from "./zalo-oa-token.ts";
 export type { ZaloOaTokenConfig, ZaloOaTokenPort } from "./zalo-oa-token.ts";
 export { BroadcastRouter } from "./router.ts";
-export type { Broadcaster, BroadcastTarget, OutboundMedia } from "./types.ts";
+export type { Broadcaster, BroadcastTarget, OutboundMedia, QuotedMessage } from "./types.ts";
 export { capForChannel } from "./limits.ts";
 export { extractQrMedia } from "./qr.ts";
 export { ConsoleTypingSender } from "./typing-console.ts";

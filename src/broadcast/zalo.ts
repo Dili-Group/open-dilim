@@ -6,7 +6,7 @@
 // là câu trả lời — nuốt lỗi = người dùng ngồi chờ mãi mà worker báo "xong".
 
 import type { ZaloBridgeConfig } from "../config.ts";
-import type { Broadcaster, BroadcastTarget, OutboundMedia } from "./types.ts";
+import type { Broadcaster, BroadcastTarget, OutboundMedia, QuotedMessage } from "./types.ts";
 
 // Header auth service-to-service với bridge. Sai/thiếu → bridge trả 401.
 const BRIDGE_AUTH_HEADER = "x-dilim-zalo-bridge";
@@ -32,17 +32,28 @@ export class ZaloBroadcaster implements Broadcaster {
     // Group + có tên hiển thị → prepend "@Tên " và gửi mention trỏ đúng token đó. Mention chỉ
     // highlight khi offset khớp "@Tên hiển thị" — sai offset thì Zalo gửi text trơn và KHÔNG báo
     // lỗi → thiếu tên (announcement, cron cũ, payload không mang dName) thì gửi text trơn có
-    // chủ đích thay vì đoán. Quote vẫn bỏ trống.
+    // chủ đích thay vì đoán.
     const name = target.replyToSenderName;
-    if (!target.isGroup || name === undefined || name === "") {
-      await this.post(SEND_PATH, target, { message: text });
+    const body: Record<string, unknown> =
+      !target.isGroup || name === undefined || name === ""
+        ? { message: text }
+        : {
+            message: `@${name} ${text}`,
+            mentions: [{ pos: 0, len: `@${name}`.length, uid: target.replyToSenderId }],
+          };
+    const quote = toBridgeQuote(target.quote);
+    if (quote === undefined) {
+      await this.post(SEND_PATH, target, body);
       return;
     }
-    const tag = `@${name}`;
-    await this.post(SEND_PATH, target, {
-      message: `${tag} ${text}`,
-      mentions: [{ pos: 0, len: tag.length, uid: target.replyToSenderId }],
-    });
+    try {
+      await this.post(SEND_PATH, target, { ...body, quote });
+    } catch (err) {
+      // Quote là trang trí, câu trả lời mới là hàng. Zalo từ chối trích (tin gốc đã thu hồi, quá
+      // cũ…) thì gửi lại trơn — throw ở đây thì broker giao lại lượt và hỏng y hệt mãi.
+      console.warn(`[broadcast:zalo] gửi kèm quote hỏng, gửi lại không quote:`, err);
+      await this.post(SEND_PATH, target, body);
+    }
   }
 
   async sendMedia(target: BroadcastTarget, media: OutboundMedia): Promise<void> {
@@ -80,4 +91,19 @@ export class ZaloBroadcaster implements Broadcaster {
       );
     }
   }
+}
+
+/**
+ * Field `quote` theo hợp đồng bridge /send. Bridge trả 400 khi thiếu field nào, kể cả `content`
+ * rỗng — tin chỉ có ảnh/sticker không có chữ để hiện trong khung trích → bỏ quote, gửi trơn.
+ */
+function toBridgeQuote(quote: QuotedMessage | undefined): Record<string, unknown> | undefined {
+  if (quote === undefined || quote.text.trim() === "") return undefined;
+  return {
+    msgId: quote.msgId,
+    cliMsgId: quote.cliMsgId,
+    content: quote.text,
+    uidFrom: quote.senderId,
+    ts: quote.ts,
+  };
 }

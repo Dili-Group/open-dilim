@@ -12,7 +12,12 @@ import type { TurnSpeaker } from "../context/speaker-block.ts";
 import type { Identity } from "../flash-command/types.ts";
 import { MemoryOwnerKind, type MemoryScope } from "../state/types.ts";
 import { HISTORY_BUFFER_TURNS, HISTORY_WINDOW_TURNS } from "../state/session.ts";
-import { capForChannel, type BroadcastTarget, type TypingTarget } from "../broadcast/index.ts";
+import {
+  capForChannel,
+  type BroadcastTarget,
+  type QuotedMessage,
+  type TypingTarget,
+} from "../broadcast/index.ts";
 import { extractQrMedia } from "../broadcast/qr.ts";
 import { splitReply, typingDelayMs } from "../broadcast/split.ts";
 import type { PendingNotice } from "../context/pending-block.ts";
@@ -113,6 +118,7 @@ export async function handleEnvelope(
           isGroup: envelope.isGroup,
           replyToSenderId: envelope.senderId,
           replyToSenderName: envelope.senderName,
+          quote: quoteOf(envelope),
         },
         capForChannel(envelope.channel, flash.reply),
       );
@@ -256,6 +262,7 @@ export async function handleEnvelope(
       isGroup: envelope.isGroup,
       replyToSenderId: envelope.senderId,
       replyToSenderName: envelope.senderName,
+      quote: quoteOf(envelope),
     };
     // Câu trả lời dài → nhiều tin ngắn liên tiếp thay vì một khối (marker do model đặt, xem
     // broadcast/split.ts). Không có marker → đúng một tin như trước.
@@ -312,10 +319,11 @@ async function sendReplyChunks(
       await typingPulse().catch(() => undefined);
       await Bun.sleep(typingDelayMs(chunk));
     }
-    // Tin sau bỏ tên hiển thị → broadcaster gửi text trơn, không gắn mention (xem zalo.ts).
+    // Tin sau bỏ tên hiển thị + quote → broadcaster gửi text trơn (xem zalo.ts). Trích lại cùng
+    // một tin bốn lần thì khung trích lấn hết câu trả lời.
     const chunkTarget: BroadcastTarget = first
       ? target
-      : { ...target, replyToSenderName: undefined };
+      : { ...target, replyToSenderName: undefined, quote: undefined };
     const text = capForChannel(envelope.channel, chunk);
     if (first) {
       await ctx.broadcaster.send(chunkTarget, text);
@@ -330,6 +338,21 @@ async function sendReplyChunks(
       );
     }
   }
+}
+
+/**
+ * Tin của người hỏi để trả lời kiểu quote-reply. Chỉ có khi channel cấp `cliMsgId` (Zalo cá nhân)
+ * — thiếu nó Zalo không trỏ được về tin gốc. Tin cron không phải tin người gõ → không trích.
+ */
+function quoteOf(envelope: Envelope): QuotedMessage | undefined {
+  if (envelope.source === "cron" || envelope.cliMsgId === undefined) return undefined;
+  return {
+    msgId: envelope.msgId,
+    cliMsgId: envelope.cliMsgId,
+    senderId: envelope.senderId,
+    text: envelope.text,
+    ts: envelope.ts,
+  };
 }
 
 /** Câu báo hết hạn mức. Không nêu số tiền: đó là chi phí vận hành, không phải việc của phòng. */
@@ -365,6 +388,7 @@ async function noticeBudgetExceeded(
       isGroup: envelope.isGroup,
       replyToSenderId: envelope.senderId,
       replyToSenderName: envelope.senderName,
+      quote: quoteOf(envelope),
     },
     capForChannel(envelope.channel, BUDGET_NOTICE),
   );

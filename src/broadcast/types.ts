@@ -12,6 +12,20 @@ export interface BroadcastTarget {
    * text chứa đúng token "@Tên hiển thị" — thiếu tên thì broadcaster gửi text trơn, không đoán.
    */
   readonly replyToSenderName?: string;
+  /** Tin gốc để quote-reply (Zalo). undefined = gửi không trích — channel không có, hoặc tin đầu đã trích rồi. */
+  readonly quote?: QuotedMessage;
+}
+
+/**
+ * Tin được trích khi trả lời. Zalo trỏ về tin gốc bằng CẶP `msgId` + `cliMsgId`; `text` chỉ là
+ * đoạn chữ hiện trong khung trích, `ts` là giờ gửi tin gốc (ms epoch).
+ */
+export interface QuotedMessage {
+  readonly msgId: string;
+  readonly cliMsgId: string;
+  readonly senderId: string;
+  readonly text: string;
+  readonly ts: number;
 }
 
 /** Nội dung media gửi đi — `type` quyết định endpoint bridge (ảnh vs file khác nhau). */
