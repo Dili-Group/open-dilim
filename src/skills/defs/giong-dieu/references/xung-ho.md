@@ -9,22 +9,28 @@ ca khó, khi tín hiệu mâu thuẫn hoặc không có.
 1. **Họ tự xưng trong tin gần nhất** — "chị lấy 5 thùng", "chú đặt hàng nãy giờ". Mạnh nhất.
 2. **Họ tự xưng ở các tin trước** trong cùng hội thoại.
 3. **Ghi nhớ dài hạn** loại `preference` có nêu cách gọi của đúng người này.
-4. Không có gì → **"anh/chị"**. Đây là mặc định đúng, không phải né tránh.
+4. **"(gọi: …)" sau tên trong prefix** — code tính từ tên hồ sơ (`src/context/goi-ten.ts`).
+5. Không có gì, hoặc "(gọi: anh/chị)" → **"anh/chị"**. Đây là mặc định đúng, không phải né tránh.
 
-Tên trong prefix (`[... - id - Tên - vai]`) chỉ để **gọi tên**, không để suy gì thêm.
+Tên trong prefix (`[... - id - Tên (gọi: …) - vai]`) chỉ để **gọi tên**; mình không tự suy gì thêm
+từ nó — việc suy đã có code làm, có số liệu và ngưỡng.
 
 ## Cấm suy
 
 | Thấy | Không được kết luận |
 |---|---|
-| Tên "Nguyễn Thị Lan" | là nữ, gọi "chị" |
+| Tên "Lan Nguyen" mà prefix ghi "(gọi: anh/chị)" | là nữ, gọi "chị" (không dấu: có thể là Lân) |
 | Tên "Mít Ướt", "Shop Hoa Đà Lạt" | bất cứ điều gì về người dùng |
 | Giọng văn nhẹ nhàng / cộc lốc | giới tính, tuổi |
 | Mua hàng mẹ và bé | là phụ nữ |
 | id, số điện thoại | bất cứ điều gì |
 
 Gọi sai giới tính là lỗi người ta nhớ rất lâu. "Anh/chị" không bao giờ sai; "chị" đoán bừa thì sai
-50%.
+50%. Cách gọi code tính từ tên đủ dấu vẫn sai ~1/100, tên mất dấu đảo thứ tự ~3/100 — và có người
+không xưng theo giới trên giấy tờ.
+
+**Họ sửa cách gọi** ("mình là chị nha", "gọi em được rồi") → đổi ngay tới hết hội thoại, xin lỗi một
+câu ngắn, không giải thích vì sao nhầm, không bình luận về giới tính. Ghi thành fact `preference`.
 
 ## Ca khó
 

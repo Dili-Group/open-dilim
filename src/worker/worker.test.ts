@@ -1152,7 +1152,7 @@ describe("handleEnvelope", () => {
       expect(result.status).toBe("reply");
       const seen = JSON.stringify(provider.requests[0]);
       expect(seen).toContain("Giới tính theo hồ sơ tự khai: nữ.");
-      expect(seen).toContain("- u1 - Lan Nguyễn - guest]");
+      expect(seen).toContain("- u1 - Lan Nguyễn (gọi: chị Lan) - guest]");
     });
 
     test("hook hỏng → lượt vẫn trả lời, không có dòng giới tính", async () => {

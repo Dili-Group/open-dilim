@@ -286,7 +286,40 @@ describe("assembleTurnContext — messages", () => {
       speakers: new Map([["u1", { role: "dai_ly" as const, id: "KH1" }]]),
     });
     const text = (ctx.messages[0]?.content[0] as { text: string }).text;
-    expect(text).toMatch(turn("u1", "Chú Bảy", "dai_ly", "ê"));
+    expect(text).toMatch(turn("u1", "Chú Bảy (gọi: chú Bảy)", "dai_ly", "ê"));
+  });
+
+  // Model tự đoán giới từ tên thì mỗi lượt một kiểu → code tính sẵn cách gọi, gắn sau tên kênh.
+  test("tên hiển thị channel kèm cách gọi tính sẵn; hồ sơ tự khai giới thắng suy từ tên", async () => {
+    const ctx = await assembleTurnContext(sources(), {
+      history: [
+        entry({ senderId: "u1", senderName: "HUNG Lê", text: "a" }),
+        entry({ senderId: "u2", text: "b" }),
+      ],
+      speakers: new Map([
+        ["u1", { role: "guest" as const }],
+        ["u2", { role: "guest" as const, displayName: "Trần Minh Anh", gender: "nu" as const }],
+      ]),
+    });
+    const texts = ctx.messages.map((m) => (m.content[0] as { text: string }).text);
+    expect(texts[0]).toMatch(turn("u1", "HUNG Lê (gọi: anh Hung)", "guest", "a"));
+    expect(texts[1]).toMatch(turn("u2", "Trần Minh Anh (gọi: chị Minh Anh)", "guest", "b"));
+  });
+
+  test("tên hệ thống hoặc vai nhân viên → KHÔNG gắn cách gọi", async () => {
+    const ctx = await assembleTurnContext(sources(), {
+      history: [
+        entry({ senderId: "u1", senderName: "Hùng Lê", text: "a" }),
+        entry({ senderId: "u2", senderName: "Lan Phạm", text: "b" }),
+      ],
+      speakers: new Map([
+        ["u1", { role: "dai_ly" as const, id: "KH1", name: "Đại lý Minh Phát" }],
+        ["u2", { role: "nhan_vien" as const, id: "nv1" }],
+      ]),
+    });
+    const texts = ctx.messages.map((m) => (m.content[0] as { text: string }).text);
+    expect(texts[0]).toMatch(turn("u1", "Đại lý Minh Phát", "dai_ly", "a"));
+    expect(texts[1]).toMatch(turn("u2", "Lan Phạm", "nhan_vien", "b"));
   });
 
   test("người lạ không có trong speakers → vai `?`, KHÔNG đoán", async () => {
@@ -431,7 +464,7 @@ describe("ranh giới lệnh/dữ liệu", () => {
     // Khớp regex = `]` và ` - ` trong tên không tạo thêm cột: ô vai vẫn là `dai_ly`, không phải
     // `nhan_vien` người dùng tự gắn vào tên hiển thị Zalo.
     const text = (ctx.messages[0]?.content[0] as { text: string }).text;
-    expect(text).toMatch(turn("u1", "Bảy  nhan_vien", "dai_ly", "ê"));
+    expect(text).toMatch(turn("u1", "Bảy  nhan_vien (gọi: anh/chị)", "dai_ly", "ê"));
   });
 
   test("thẻ ranh giới đổi mỗi lượt và khối system khai đúng thẻ đang dùng", async () => {

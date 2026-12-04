@@ -10,6 +10,7 @@
 import type { LlmMessage, LlmSystemBlock } from "../llm/types.ts";
 import { renderSkillCatalog } from "../skills/selector.ts";
 import type { HistoryEntry } from "../types/index.ts";
+import { formatAddress, suggestAddress } from "./goi-ten.ts";
 import { renderMemoryBlock } from "./memory-block.ts";
 import { renderPendingBlock } from "./pending-block.ts";
 import { renderSpeakerBlock, type TurnSpeaker } from "./speaker-block.ts";
@@ -24,6 +25,9 @@ const UNKNOWN_FIELD = "?";
 // Dấu ngăn cột của prefix. Gỡ khỏi các ô lấy từ dữ liệu người dùng đặt được, nếu không họ chèn
 // thêm cột và ô `vai` bị đọc lệch.
 const PREFIX_SEPARATOR = " - ";
+
+// Nhãn cách gọi gắn sau tên trong prefix. Prompt (XUNG_HO_RULE) nhắc đúng chữ này.
+const ADDRESS_HINT_LABEL = "gọi:";
 
 // Ranh giới LỆNH/DỮ LIỆU. Nội dung người dùng nối thẳng sau prefix trong cùng một chuỗi thì model
 // không có tín hiệu nào phân biệt prefix thật với prefix người dùng tự gõ vào thân tin — giả vai
@@ -133,6 +137,7 @@ function joinSections(sections: readonly string[]): string {
  *
  * Vai lấy từ `speakers` (wiring resolve theo senderId, xem worker/handler.ts); tên ưu tiên tên hệ
  * thống biết (nhân viên đã bind) rồi mới tới tên hiển thị channel — tên hiển thị người dùng tự đặt.
+ * Tên hiển thị channel kèm cách gọi code đã tính sẵn: `HUNG Lê (gọi: anh Hung)` — xem goi-ten.ts.
  */
 function toMessages(
   history: readonly HistoryEntry[],
@@ -151,7 +156,8 @@ function toMessages(
       };
     }
     const speaker = speakers?.get(entry?.senderId ?? "");
-    const name = sanitizeField(speaker?.name ?? speaker?.displayName ?? entry?.senderName ?? UNKNOWN_FIELD);
+    const channelName = speaker?.name === undefined ? (speaker?.displayName ?? entry?.senderName) : undefined;
+    const name = `${sanitizeField(speaker?.name ?? channelName ?? UNKNOWN_FIELD)}${addressHint(channelName, speaker)}`;
     const role = speaker?.role ?? UNKNOWN_FIELD;
     const prefix = `[${formatTurnTime(entry?.ts ?? 0)} - ${sanitizeField(entry?.senderId ?? UNKNOWN_FIELD)} - ${name} - ${role}]`;
     // Người gõ mà chèn đúng chuỗi thẻ (thấy nó rò ra ở lượt trước, hoặc đoán trúng) là đóng được
@@ -164,6 +170,16 @@ function toMessages(
       ],
     };
   });
+}
+
+/**
+ * Cách gọi tính bằng code từ tên hiển thị channel, để model không tự đoán giới từ tên (mỗi lượt đoán
+ * một kiểu). Chỉ cho tên người dùng tự đặt: tên hệ thống đã có thì không cần, nhân viên thì xưng
+ * đồng nghiệp. Chuỗi chỉ gồm danh xưng cố định + chữ cái của tên → không bẻ được ô prefix.
+ */
+function addressHint(channelName: string | undefined, speaker: TurnSpeaker | undefined): string {
+  if (channelName === undefined || speaker?.role === "nhan_vien") return "";
+  return ` (${ADDRESS_HINT_LABEL} ${formatAddress(suggestAddress(channelName, speaker?.gender))})`;
 }
 
 /**
