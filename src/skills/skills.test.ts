@@ -39,6 +39,7 @@ describe("registry (defs thật)", () => {
       "noi-voi-co-chu",
       "san-pham-facebook",
       "thong-bao-chung",
+      "thuong-du-lich-nhat",
       "tpbs-dung-luat",
       "xin-so-dien-thoai",
     ]);
@@ -147,6 +148,22 @@ describe("registry (defs thật)", () => {
     expect(ref).toContain("không gán bừa");
     // Link văn bản gốc nằm trong bảng link chuẩn của hub.
     expect(await readBody(skill!)).toContain("11EpZt-du-wM8XigcWntfsKPyfjdMUxkB");
+  });
+
+  test("thuong-du-lich-nhat: xem thời gian trước, chép đúng mốc, chỉ giải thích không chốt", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("thuong-du-lich-nhat");
+    expect(skill?.meta.agents).toEqual(["dealer"]);
+    const body = await readBody(skill!);
+    // Hạn chép nguyên văn bản (30/12, không phải 31/12) — đối chiếu trước khi nói tiêu chí.
+    expect(body).toContain("01/01/2026 – 30/12/2026");
+    expect(body).toContain("Đã hết thời gian xét");
+    expect(body).toContain("6.300.000.000 đ");
+    expect(body).toContain("12.600.000.000 đ");
+    expect(body).toContain("**50%**");
+    // Đạt hay không là quyết định của công ty; số trong hệ thống chỉ có từ tháng 6/2026.
+    expect(body).toContain("KHÔNG chốt đạt hay chưa");
+    expect(body).toContain("tháng 6/2026");
   });
 
   test("huong-dan/tich-hop-van-chuyen: đại lý tự kết nối trong Cài đặt, không gửi tài khoản cho ai", async () => {
