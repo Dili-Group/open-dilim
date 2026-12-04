@@ -56,7 +56,7 @@ const mucSudung: FlashCommand = {
     if (percent >= 100) {
       lines.push(
         ctx.usage.enforce
-          ? "Đã hết hạn mức — agent tạm dừng trả lời tới 00:00. Vui lòng liên hệ người quản trị để nâng cấp"
+          ? "Đã hết hạn mức — agent tạm dừng trả lời tới 00:00. Nhờ người quản trị nâng hạn mức để chạy lại"
           : "Đã vượt hạn mức (đang ở chế độ chỉ đo, chưa chặn).",
       );
     }

@@ -41,9 +41,11 @@ export interface AgentLoopInput {
   readonly signal?: AbortSignal;
 }
 
-const REFUSAL_REPLY = "Xin lỗi, mình không thể xử lý yêu cầu này.";
-const TRUNCATED_REPLY = "Phản hồi quá dài — bạn thu hẹp yêu cầu giúp mình nhé.";
-const EXHAUSTED_REPLY = "Xử lý vượt số bước cho phép, bạn thử lại sau nhé.";
+// Câu cố định đi thẳng tới khách, không qua model → phải tự giữ đúng giọng nền: xưng "em", không
+// "bạn/mình", không "nhé" (kênh khách lẻ cấm).
+const REFUSAL_REPLY = "Dạ phần này em chưa hỗ trợ được ạ.";
+const TRUNCATED_REPLY = "Dạ câu trả lời dài quá em chưa gửi được, anh/chị hỏi giúp em từng ý một ạ.";
+const EXHAUSTED_REPLY = "Dạ việc này em chưa xử lý xong, anh/chị nhắn lại giúp em sau ít phút ạ.";
 // Mỗi lần sửa là thêm một lượt gọi model (vài giây khách chờ). Sửa 2 lần chưa xong thì lần 3 cũng
 // khó xong — gửi bản cuối còn hơn bắt khách chờ tiếp.
 const MAX_REPLY_FIXES = 2;

@@ -86,7 +86,7 @@ export function buildWalletLedgerTool(ctx: ToolContext): Tool {
       },
       required: [],
     },
-    announce: "Em xem lịch sử ví của mình ạ.",
+    announce: "Em xem lịch sử ví của anh/chị ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> => runLookup(ctx, input, signal),
   };
 }

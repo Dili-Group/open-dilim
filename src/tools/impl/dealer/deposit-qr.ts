@@ -71,7 +71,7 @@ export function buildDepositQrTool(ctx: ToolContext): Tool {
       },
       required: [],
     },
-    announce: "Em lấy mã QR nạp ví cho mình ạ.",
+    announce: "Em lấy mã QR nạp ví cho anh/chị ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> => runLookup(ctx, input, signal),
   };
 }

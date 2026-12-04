@@ -235,7 +235,7 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
         "",
         `Duyệt:   /duyet-thongbao ${announcementId}`,
         `Từ chối: /tuchoi-thongbao ${announcementId} <lý do>`,
-        "Chưa gửi cho nhóm nào cho tới khi bạn duyệt.",
+        "Chưa gửi cho nhóm nào cho tới khi được duyệt.",
       ].join("\n"),
     );
   }

@@ -43,7 +43,7 @@ Mức doanh thu áp dụng cụ thể có thể được **Ban Giám đốc đi�
 
 > Dạ theo Điều 16, hai mã số có quan hệ mật thiết mà nằm cùng một tuyến bảo trợ thì mã số tuyến trên
 > cần đạt doanh thu xét thưởng riêng từ 100 triệu/tháng mới nhận hoa hồng phát sinh từ nhánh đó ạ.
-> Các nhánh kinh doanh độc lập khác vẫn tính bình thường. Trường hợp cụ thể của mình em chuyển vận
+> Các nhánh kinh doanh độc lập khác vẫn tính bình thường. Trường hợp cụ thể của anh/chị em chuyển vận
 > hành xác nhận giúp anh/chị.
 
 ## Thu hồi quyền lợi (Điều 17)

@@ -62,7 +62,7 @@ hồng tháng 6.
 
 > Dạ đơn trả sau khi đã chốt kỳ thì phần doanh thu đó bị trừ vào kỳ đang chạy ạ. Nếu việc trừ làm
 > tụt mốc của tháng đã chốt thì phần chiết khấu và hoa hồng đã nhận dư cũng được khấu trừ lại trong
-> kỳ này. Số cụ thể em nhờ kế toán đối soát báo lại cho mình ạ.
+> kỳ này. Số cụ thể em nhờ kế toán đối soát báo lại cho anh/chị ạ.
 
 **Không** tự tính hộ số tiền bị trừ. **Không** khẳng định "đơn này chắc không ảnh hưởng đâu chị".
 Chỉ có kỳ đối soát mới biết mốc có bị tụt hay không.

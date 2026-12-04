@@ -30,7 +30,7 @@ Không tự ái, không bảo "bên em uy tín lắm". Đưa thứ kiểm chứn
 - Đề nghị gọi video hoặc gặp trực tiếp nếu khách muốn
 
 Câu dùng được: "Dạ giờ hàng trôi nổi, kém chất lượng nhiều nên anh/chị cẩn thận là
-đúng ạ. Em gửi anh/chị số đăng ký sản phẩm để mình tra cho yên tâm."
+đúng ạ. Em gửi anh/chị số đăng ký sản phẩm để anh/chị tra cho yên tâm."
 
 ## Khi khách hỏi về công ty
 

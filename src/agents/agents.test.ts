@@ -147,7 +147,7 @@ describe("runAgentLoop", () => {
 
   test("refusal → câu xin lỗi", async () => {
     const provider = new ScriptedProvider([{ stopReason: "refusal", content: [] }]);
-    expect(await loop(provider)).toContain("không thể xử lý");
+    expect(await loop(provider)).toContain("chưa hỗ trợ được");
   });
 
   test("model gọi tool mãi → chặn ở maxIterations", async () => {
@@ -156,7 +156,7 @@ describe("runAgentLoop", () => {
       content: [{ type: "tool_use", id: "t", name: "whoami", input: {} }],
     };
     const provider = new ScriptedProvider([toolTurn, toolTurn, toolTurn, toolTurn]);
-    expect(await loop(provider)).toContain("vượt số bước");
+    expect(await loop(provider)).toContain("chưa xử lý xong");
     expect(provider.seen).toHaveLength(CFG.agentMaxIterations);
   });
 });

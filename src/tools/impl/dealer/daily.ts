@@ -132,7 +132,7 @@ export function buildDailyDetailTool(ctx: ToolContext): Tool {
       },
       required: ["muc"],
     },
-    announce: "Em lấy danh sách đơn cho mình ạ.",
+    announce: "Em lấy danh sách đơn cho anh/chị ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> => runDetail(ctx, input, signal),
   };
 }

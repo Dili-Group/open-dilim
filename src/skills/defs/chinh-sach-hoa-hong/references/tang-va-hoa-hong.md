@@ -131,7 +131,7 @@ vì thấp hơn sàn 02 F1 trực tiếp.
 ### Hỏi tháng này sao không có hoa hồng tầng
 
 > Hoa hồng lãnh đạo xét theo điều kiện duy trì của **từng tháng** ạ. Tháng đầu không đạt thì hệ
-> thống ghi ân hạn và vẫn chi trả, tháng thứ hai liên tiếp không đạt mới khóa. Tầng của mình không
+> thống ghi ân hạn và vẫn chi trả, tháng thứ hai liên tiếp không đạt mới khóa. Tầng của anh/chị không
 > bị xóa — trong 06 tháng đạt lại mốc 100 triệu tích lũy là nhận lại hệ thống ạ. Số liệu tháng này
 > em nhờ kế toán đối soát kiểm tra giúp anh/chị.
 

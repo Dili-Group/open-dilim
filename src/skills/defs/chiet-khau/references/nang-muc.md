@@ -56,8 +56,8 @@ còn Rich People Business / Thương Hiệu Bạc Tỷ là diện giám đốc x
 
 ### Nhánh quảng cáo 1 triệu/ngày
 
-> Diện này trong 30 ngày đầu mình **vẫn lấy hàng ở mức 30%**. Chạy đủ 30 ngày và gửi đủ minh
-> chứng thì công ty ghi bù 20% vào công nợ, cấn trừ dần vào các đơn sau, tính cho các đơn phát sinh
+> Diện này trong 30 ngày đầu anh/chị **vẫn lấy hàng ở mức 30%**. Chạy đủ 30 ngày và gửi đủ minh
+> chứng thì công ty sẽ hoàn trả 20% vào công nợ, cấn trừ dần vào các đơn sau, tính cho các đơn phát sinh
 > trong thời gian cam kết — tổng lại là 50% ạ.
 
 ### Diện đã hết hạn

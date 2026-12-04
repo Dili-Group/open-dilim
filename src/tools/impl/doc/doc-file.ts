@@ -44,7 +44,7 @@ export function buildDocReadTool(ctx: ToolContext): Tool {
       },
       required: ["url"],
     },
-    announce: "Đang mở file ra đọc, chờ chút nhé!",
+    announce: "Em mở file ra đọc chút ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> => run(ctx, input, signal),
   };
 }

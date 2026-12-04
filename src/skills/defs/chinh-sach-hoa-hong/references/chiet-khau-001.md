@@ -133,7 +133,7 @@ trì 180 triệu/6 tháng** ở khoản 2.
 
 ### Đại lý mới hỏi điều kiện 3 tháng đầu
 
-> Dạ trong 3 tháng đầu kể từ ngày ký hợp đồng, mình cần đạt doanh thu xét thưởng cá nhân từ 20
+> Dạ trong 3 tháng đầu kể từ ngày ký hợp đồng, anh/chị cần đạt doanh thu xét thưởng cá nhân từ 20
 > triệu/tháng ở ít nhất 2 trong 3 tháng ạ — tức được 1 tháng ân hạn. Tháng nào chạm 20 triệu là
 > mức 30% mở ngay trong tháng đó. Cuối tháng thứ 3 hệ thống chốt một lần: đạt 2/3 tháng thì từ
 > tháng thứ 4 chuyển sang chính sách chính thức; không đạt thì từ tháng thứ 4 mua theo giá niêm
@@ -141,8 +141,8 @@ trì 180 triệu/6 tháng** ở khoản 2.
 
 ### Hỏi chênh lệch chiết khấu tuyến dưới
 
-> Dạ tuyến trên được hưởng phần chênh giữa mức chiết khấu của mình và mức của tuyến dưới liền kề,
-> tính trên doanh thu xét thưởng tuyến dưới đó bán ra ạ. Điều kiện là mình đã đạt chuẩn Leader và
+> Dạ tuyến trên được hưởng phần chênh giữa mức chiết khấu của tuyến trên và mức của tuyến dưới liền kề,
+> tính trên doanh thu xét thưởng tuyến dưới đó bán ra ạ. Điều kiện là tuyến trên đã đạt chuẩn Leader và
 > đang đạt duy trì tầng — chưa đạt hoặc đang bị khóa thì phần chênh lệch này không được chi trả.
 > Số cụ thể do kế toán đối soát chốt ạ.
 

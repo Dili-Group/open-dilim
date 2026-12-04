@@ -41,7 +41,7 @@ Phiếu 1 mã là hợp lệ.
 Nêu số cần chuyển + phần tách, rồi đề nghị tạo phiếu luôn — `tra_tien_can_chuyen` chỉ trả con số,
 KHÔNG có khối chuyển khoản:
 
-> Dạ đơn GHTK123456 mình cần chuyển **1.005.000 ₫** ạ (giá đại lý 1.000.000 ₫ + phí hộp giấy
+> Dạ đơn GHTK123456 anh/chị cần chuyển **1.005.000 ₫** ạ (giá theo chiết khấu 1.000.000 ₫ + phí hộp giấy
 > 5.000 ₫). Em tạo phiếu thanh toán cho đơn này để anh quét QR chuyển luôn nhé anh?
 
 Đại lý đồng ý (hoặc câu hỏi gốc đã là "cho chị thanh toán đơn này") → gọi `tao_phieu_thanh_toan`

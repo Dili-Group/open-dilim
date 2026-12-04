@@ -19,8 +19,8 @@ liền là dấu hiệu máy trả lời. Lượt nối tiếp mạch đang nói
 
 > Đơn `<mã>` đang ở khâu `<trạng thái>`. Theo thông báo của bên vận hành ngày `<ngày>` thì
 > `<tên sản phẩm>` đang hết hàng, nên đơn chưa đi được.
-> Mình có 3 hướng: em nhờ vận hành kiểm xem kho còn hàng hoàn của sản phẩm này không, nếu có thì
-> lấy ra cho đơn đi luôn; hoặc mình huỷ đơn này để anh/chị lên đơn khác; hoặc giữ đơn chờ hàng về,
+> Có 3 hướng: em nhờ vận hành kiểm xem kho còn hàng hoàn của sản phẩm này không, nếu có thì
+> lấy ra cho đơn đi luôn; hoặc huỷ đơn này để anh/chị lên đơn khác; hoặc giữ đơn chờ hàng về,
 > có hàng nhân viên duyệt cho đơn đi. Anh/chị chọn hướng nào để em chuyển vận hành ạ?
 
 ## Đơn nhiều mặt hàng, chỉ một mặt hết
@@ -37,7 +37,7 @@ liền là dấu hiệu máy trả lời. Lượt nối tiếp mạch đang nói
 
 Chỉ nêu ngày khi nhân viên đã nói ngày đó trong nhóm.
 
-> Vận hành báo ngày `<ngày>` hàng về (thông báo trong nhóm mình ngày `<ngày thông báo>`). Em
+> Vận hành báo ngày `<ngày>` hàng về (thông báo trong nhóm ngày `<ngày thông báo>`). Em
 > chưa có xác nhận mới hơn, có cập nhật em báo anh/chị ngay ạ.
 
 Chưa có ai nói ngày:

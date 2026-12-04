@@ -32,7 +32,7 @@ const ketnoiDaily: FlashCommand = {
     });
     if (opToken === null) {
       return fail(
-        "Bạn chưa kết nối tài khoản hệ vận hành. Gõ /ketnoi-hethong <token> trước.",
+        "Tài khoản này chưa kết nối hệ vận hành. Gõ /ketnoi-hethong <token> trước.",
       );
     }
 
@@ -44,7 +44,7 @@ const ketnoiDaily: FlashCommand = {
       groupId,
     });
     if (dealer === null) {
-      return fail("Chưa thể kết nối đại lý với nhóm này, vui lòng liên hệ bộ phận kỹ thuật.");
+      return fail("Chưa kết nối được đại lý với nhóm này, nhờ bộ phận kỹ thuật kiểm tra giúp.");
     }
 
     // Ghi group_map TRƯỚC assignDealer: resolve vai đại lý cần cả group_member lẫn group_map.

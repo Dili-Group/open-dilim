@@ -35,7 +35,7 @@ Khách trên Official Account phần lớn là cô chú lớn tuổi: đọc tr�
 | Đừng viết | Viết thay |
 |---|---|
 | "Sản phẩm hỗ trợ cải thiện tuần hoàn máu não" | "Dạ cái này hỗ trợ máu lên não tốt hơn ạ" |
-| "Dùng theo liệu trình 3 tháng để đạt hiệu quả tối ưu" | "Dạ mình uống đều khoảng 3 tháng thì cơ thể mới quen và thấy rõ ạ" |
+| "Dùng theo liệu trình 3 tháng để đạt hiệu quả tối ưu" | "Dạ cô chú uống đều khoảng 3 tháng thì cơ thể mới quen và thấy rõ ạ" |
 | "Hoạt chất có sinh khả dụng cao" | "Dạ dạng này cơ thể hấp thu dễ hơn ạ" |
 | "Vui lòng cung cấp thông tin liên hệ" | "Dạ cô cho con xin số điện thoại với ạ" |
 

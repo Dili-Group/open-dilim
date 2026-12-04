@@ -107,7 +107,7 @@ export function buildValidatePaidOrdersTool(ctx: ToolContext): Tool {
       },
       required: ["ma_van_don"],
     },
-    announce: "Đang kiểm tra.",
+    announce: "Em kiểm tra chút ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> =>
       run(ctx, input, signal),
   };

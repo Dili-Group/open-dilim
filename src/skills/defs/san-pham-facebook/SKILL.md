@@ -34,13 +34,13 @@ bao giờ nói sản phẩm giúp đỡ triệu chứng nào ngoài cột này.
   không kể thêm, rồi xin số để bạn tư vấn trao đổi kỹ.
 - Không nằm trong cột nào (trí nhớ, huyết áp, mất ngủ, xương khớp…) → KHÔNG ép một sản
   phẩm vào, KHÔNG gợi sản phẩm DiLiM khác, và cũng KHÔNG đóng cửa bằng "bên em không có
-  sản phẩm phù hợp". Nói thật là em chưa nói chắc được, bạn tư vấn sẽ trao đổi kỹ về tình
-  trạng của mình, rồi xin số:
+  sản phẩm phù hợp". Nói bạn tư vấn sẽ trao đổi kỹ về tình trạng của anh/chị, rồi xin số —
+  không tự bình luận kiểu "em chưa dám nói chắc":
 
-> "Dạ chuyện trí nhớ thì em chưa dám nói chắc. Em nhờ bạn tư vấn bên em gọi trao đổi kỹ
-> hơn về tình trạng của mình, mình cho em xin số điện thoại ạ."
+> "Dạ chuyện trí nhớ thì bạn tư vấn bên em sẽ trao đổi kỹ hơn với anh/chị. Anh/chị cho em
+> xin số điện thoại ạ."
 
-- Gợi tên không phải chẩn đoán: nói "tình trạng như mình kể", không nói "chị bị…".
+- Gợi tên không phải chẩn đoán: nói "tình trạng như anh/chị kể", không nói "chị bị…".
 
 ## Chống chỉ định — biết để trả lời, không để sàng lọc
 

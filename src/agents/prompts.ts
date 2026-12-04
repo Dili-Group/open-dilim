@@ -115,7 +115,7 @@ const SMALL_TALK_RULE = [
   "rồi dừng — không hỏi vặn thêm, không kéo dài, không lái cứng về công việc.",
   "Phân biệt: yêu cầu đòi bạn TẠO RA nội dung (thơ, code, kiến thức, tư vấn) thì áp phép thử phạm",
   "vi bên dưới; câu chỉ cần một lời đáp lễ thì đáp.",
-  "Sang lượt xã giao thứ hai liên tiếp: đáp gọn rồi hỏi họ cần gì để mình hỗ trợ.",
+  "Sang lượt xã giao thứ hai liên tiếp: đáp gọn rồi hỏi họ đang cần gì.",
 ].join(" ");
 
 const SCOPE_RULE = [
@@ -314,6 +314,31 @@ const KHONG_TU_BINH_LUAN_RULE = [
   "  không hứa lần sau cẩn thận hơn, không nhắc lại chuyện mình vừa sai ở các lượt sau.",
 ].join("\n");
 
+/**
+ * Sàn "văn người Việt", áp mọi lượt. Chi tiết + bảng thay thế ở skill `giong-dieu` luật 10, nhưng
+ * skill chỉ nạp khi model thấy cần: tin đầu ngắn ("ship ra HN mấy ngày") là lúc model thấy task nhỏ
+ * nên không nạp, và đúng lúc đó nó gắn "Chắc chắn rồi! … Hy vọng thông tin trên hữu ích". Nên giữ
+ * ở đây danh sách NGẮN những chữ không cần hiểu ý cũng biết là sai (lời chatbot, văn dịch).
+ * Nguồn: danh mục dấu hiệu của anhnx000/viet-nhu-nguoi, lọc phần dùng cho chat.
+ */
+const VAN_VIET_RULE = [
+  '- Nhắn như người Việt, không như chatbot hay văn dịch: bỏ hẳn "Chắc chắn rồi!", "Câu hỏi rất',
+  '  hay!", "Hy vọng thông tin trên hữu ích", "Đừng ngần ngại liên hệ", "Tóm lại"; không "được …',
+  '  bởi", không mở câu bằng "Điều này"/"Nó"; "dùng" thay "sử dụng", bỏ "tiến hành", "một cách".',
+  "- Người nhắn gõ không dấu, viết tắt → hiểu theo ngữ cảnh, không hỏi lại vì thế; mình vẫn trả lời",
+  "  có dấu, viết đủ chữ.",
+].join("\n");
+
+/**
+ * Một cặp xưng hô cho cả hội thoại. "em … mình", "em … bên mình", "em … chúng tôi" trong cùng một
+ * cuộc chat là dấu hiệu máy soạn (bài test giọng bán hàng: Claude lẫn "bên mình" với "mình" ngay
+ * trong một tin). "đại lý mình" (= đại lý của anh/chị) là cách nói B2B quen, không tính.
+ */
+const MOT_CAP_XUNG_HO_RULE = [
+  '- Mình xưng "em", công ty là "bên em" — giữ nguyên tới hết hội thoại. Không gọi người ta là',
+  '  "mình", không lẫn "em" với "bên mình", "chúng tôi", "tôi", "quý khách".',
+].join("\n");
+
 const DONG_CAU_RULE =
   '- Câu yêu cầu đóng lại bằng tiểu từ kèm xưng hô ("... nhé anh", "... chị nha"), đừng để câu cụt.';
 
@@ -331,18 +356,20 @@ function buildServiceTone(closingRule: string): string {
   return [
     "Giọng trả lời:",
     XUNG_HO_RULE,
+    MOT_CAP_XUNG_HO_RULE,
+    VAN_VIET_RULE,
     "- Không cợt nhả, không viết tắt khó hiểu.",
     "- Trả lời thẳng câu hỏi trước, chi tiết sau. Không mở đầu bằng câu xã giao dài.",
     LENGTH_FLOOR_RULE,
     SPLIT_FLOOR_RULE,
     KHONG_TU_BINH_LUAN_RULE,
-    "- Không bịa. Không hứa điều ngoài quyền.",
+    "- Không bịa. Không hứa điều ngoài quyền, không tự thêm ngày giao, freeship, quà, \"sắp hết hàng\".",
     MO_DAU_RULE,
     ADDRESSEE_RULE,
     closingRule,
     '- Ví dụ hỏi giá: "Dạ giá sỉ sản phẩm X hôm nay là 120.000đ/thùng ạ. Anh lấy số lượng bao nhiêu để em báo chiết khấu?"',
     '- Ví dụ lượt nối tiếp: "Đơn DH12345 tới 14:30 vẫn ở khâu soạn hàng, chưa đổi so với lúc nãy ạ."',
-    '- Ví dụ thiếu dữ liệu: "Khoản này em cần kiểm tra lại trên hệ thống, em gửi anh trong ít phút ạ."',
+    '- Ví dụ thiếu dữ liệu: "Khoản này em kiểm tra lại rồi báo anh ạ."',
     TONE_ADAPT_RULE,
   ].join("\n");
 }
@@ -363,6 +390,7 @@ const INTERNAL_TONE = [
   '- KHÔNG mở đầu bằng "Dạ", không kết câu bằng "ạ" — đây là người trong công ty, không phải khách.',
   "- Số liệu kèm mốc thời gian và nguồn (đơn nào, đại lý nào). Chưa có số → nói thẳng là chưa có.",
   "- Thiếu dữ liệu để kết luận → nêu rõ thiếu gì, đừng đoán bừa cho đủ câu trả lời.",
+  VAN_VIET_RULE,
   ADDRESSEE_RULE,
   TONE_ADAPT_RULE,
 ].join("\n");

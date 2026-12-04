@@ -51,7 +51,7 @@ Chống "hệ thống rỗng" — Leader phải có hoạt động bán hàng th
 ### Hỏi "doanh số nhóm là gì, sao em thấy cộng cả người dưới của người dưới"
 
 > Dạ doanh số nhóm gộp toàn bộ tuyến dưới chưa lên Leader ạ, không giới hạn tầng sâu — chỉ dừng
-> ở nhánh nào đã chính thức tách thành Leader. Nhánh đã tách thì mình không cộng doanh số nữa mà
+> ở nhánh nào đã chính thức tách thành Leader. Nhánh đã tách thì không cộng doanh số nữa mà
 > chuyển sang nhận hoa hồng lãnh đạo theo tầng ạ.
 
 ### Hỏi "em có phải Leader chưa"

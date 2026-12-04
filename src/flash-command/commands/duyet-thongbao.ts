@@ -14,7 +14,7 @@ import { ActorRole, fail, ok, type FlashCommand, type FlashContext, type FlashRe
 const NO_PORT = fail("Hệ phát thông báo chưa sẵn sàng. Báo bên kỹ thuật.");
 
 const FORBIDDEN = fail(
-  "Chỉ người được chỉ định mới duyệt được thông báo phát cho đại lý. Lệnh này không dành cho bạn.",
+  "Chỉ người được chỉ định mới duyệt được thông báo phát cho đại lý. Tài khoản này chưa có quyền dùng lệnh.",
 );
 
 const NOT_FOUND = fail(

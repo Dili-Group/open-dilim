@@ -43,13 +43,13 @@ Mọi mức hoa hồng công bố trên hệ thống là **Gross** — chưa g�
 
 ### Hỏi bao giờ có tiền
 
-> Dạ báo cáo đối soát ra ngày 06, 16 và 26 trên Dashboard cá nhân ạ. Sau khi báo cáo ra, mình có
+> Dạ báo cáo đối soát ra ngày 06, 16 và 26 trên Dashboard cá nhân ạ. Sau khi báo cáo ra, anh/chị có
 > 03 ngày làm việc để kiểm tra và khiếu nại, hết hạn đó là chốt số; công ty chuyển khoản trong
 > vòng 05 ngày làm việc sau khi chốt.
 
 ### Số liệu sai
 
-> Anh/chị gửi giúp em phần nào sai và số đúng theo mình ghi nhận, em chuyển Sales Admin phụ trách
+> Anh/chị gửi giúp em phần nào sai và số đúng theo anh/chị ghi nhận, em chuyển Sales Admin phụ trách
 > ngay trong nhóm này ạ. Lưu ý mốc khiếu nại là 03 ngày làm việc kể từ ngày báo cáo ra, quá hạn thì
 > hệ thống chốt theo số liệu cũ.
 
