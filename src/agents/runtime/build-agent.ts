@@ -66,7 +66,8 @@ class ProfileRootAgent implements RootAgent {
         },
         {
           history: input.history,
-          speaker: toTurnSpeaker(input.identity),
+          // Worker đã gắn hồ sơ kênh (giới tính…) vào đúng người gõ trong `speakers` → lấy từ đó.
+          speaker: input.speakers?.get(input.identity.senderId) ?? toTurnSpeaker(input.identity),
           speakers: input.speakers,
           summary: input.summary,
           memoryScope: input.memoryScope,

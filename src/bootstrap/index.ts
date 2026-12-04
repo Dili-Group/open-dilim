@@ -83,6 +83,8 @@ import {
   type MemoryStore,
 } from "../state/index.ts";
 import { startWorkers } from "../worker/index.ts";
+import { MessengerProfileHook } from "../worker/hooks/messenger-profile.ts";
+import type { TurnHook } from "../worker/turn-hooks.ts";
 import {
   ProactiveIngest,
   RedisProactivePending,
@@ -225,6 +227,9 @@ export async function bootstrap(): Promise<Services> {
   // typing), thiếu config → console cho cả hai (dev thấy được luồng, không chặn boot).
   const broadcaster = new BroadcastRouter(new ConsoleBroadcaster());
   const typing = new TypingFactory(new ConsoleTypingSender());
+  // Hook riêng từng kênh chạy trước LLM (worker/turn-hooks.ts). Dựng cùng vòng egress vì dùng chung
+  // credential gửi tin của kênh.
+  const turnHooks = new Map<string, readonly TurnHook[]>();
   for (const [channel, channelConfig] of Object.entries(config.channels)) {
     if (channelConfig === undefined) continue;
     // OA gửi qua Open API v3 (access_token do backend cấp), KHÔNG qua bridge zca-js. Không có
@@ -249,6 +254,13 @@ export async function bootstrap(): Promise<Services> {
       }
       broadcaster.register(channel, new MessengerBroadcaster(channelConfig.pageAccessToken));
       typing.register(channel, new MessengerTypingSender(channelConfig.pageAccessToken));
+      turnHooks.set(channel, [
+        new MessengerProfileHook({
+          pageAccessToken: channelConfig.pageAccessToken,
+          includeGender: channelConfig.profileGender,
+          send: commandOf(redis),
+        }),
+      ]);
       continue;
     }
     if (channelConfig.bridge === undefined) {
@@ -435,6 +447,7 @@ export async function bootstrap(): Promise<Services> {
     historyReader: history,
     historyWriter: history,
     turns,
+    turnHooks,
     memoryWriters,
     compactor,
     summaries,
@@ -482,6 +495,7 @@ export async function start(): Promise<RunningSystem> {
     turnTimeoutMs: services.config.turnTimeoutMs,
     // Gom tin gửi liên tiếp: CÙNG vạch mà ingest nâng (services.ingestDeps.turns).
     turns: services.turns,
+    turnHooks: services.turnHooks,
   });
 
   // Nguồn trigger theo THỜI GIAN (§8). Dùng lại đúng broker/history/dedupe của ingest → lượt cron

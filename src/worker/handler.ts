@@ -31,6 +31,7 @@ import {
 import { checkDailyBudget } from "../usage/gate.ts";
 import { UsageMeter } from "../usage/meter.ts";
 import { checkIntake, INTAKE_CONTEXT_TURNS } from "./intake.ts";
+import { runTurnHooks, type SenderProfile } from "./turn-hooks.ts";
 import type { WorkerContext } from "./types.ts";
 
 /**
@@ -206,6 +207,14 @@ export async function handleEnvelope(
       };
     }
 
+    // 7b. HOOK KÊNH — làm giàu hồ sơ người gõ (tên, giới tính…) trước khi dựng ngữ cảnh. Chỉ lượt
+    // có người vừa nhắn: lượt proactive/cron không có ai để tra hồ sơ.
+    const hooked =
+      envelope.source === "channel"
+        ? await runTurnHooks(ctx.turnHooks?.get(envelope.channel) ?? [], { envelope, history, signal })
+        : {};
+    timer.lap("hooks");
+
     // 8. AGENT — mỗi channel là một cửa vào riêng → một root agent riêng (agents/router.ts).
     // Channel chưa map → resolveAgentType trả undefined → registry rơi về default agent.
     // (`agent` đã resolve ở bước 6d để tra trần ngân sách.)
@@ -218,7 +227,7 @@ export async function handleEnvelope(
     const pending = await readPendingNotices(ctx, envelope);
     const onStep = buildTypingPulse(ctx, envelope);
     const onAnnounce = buildAnnouncer(ctx, envelope);
-    const speakers = await resolveSpeakers(ctx, envelope, identity, history);
+    const speakers = await resolveSpeakers(ctx, envelope, identity, history, hooked.profile);
     // Bốn lượt I/O trên còn chạy NỐI TIẾP (chủ phòng → bản tóm → việc treo → vai người nói). Con số
     // `ctx=` là cái để quyết có đáng gộp Promise.all hay không — đo trước, tối ưu sau.
     timer.lap("ctx");
@@ -469,8 +478,11 @@ async function resolveSpeakers(
   envelope: Envelope,
   identity: Identity,
   history: readonly HistoryEntry[],
+  profile: SenderProfile | undefined,
 ): Promise<ReadonlyMap<string, TurnSpeaker>> {
-  const speakers = new Map<string, TurnSpeaker>([[envelope.senderId, toTurnSpeaker(identity)]]);
+  const speakers = new Map<string, TurnSpeaker>([
+    [envelope.senderId, withProfile(toTurnSpeaker(identity), profile)],
+  ]);
   const others = new Set<string>();
   for (const entry of history) {
     if (entry.role === "agent" || entry.senderId === envelope.senderId) continue;
@@ -494,6 +506,19 @@ async function resolveSpeakers(
     if (pair !== null) speakers.set(pair[0], pair[1]);
   }
   return speakers;
+}
+
+/**
+ * Gắn hồ sơ kênh (hook) vào người gõ. Tên hồ sơ vào `displayName`, KHÔNG đè `name`: tên nhân viên
+ * hệ thống biết đáng tin hơn tên người dùng tự đặt trên Facebook.
+ */
+function withProfile(speaker: TurnSpeaker, profile: SenderProfile | undefined): TurnSpeaker {
+  if (profile === undefined) return speaker;
+  return {
+    ...speaker,
+    ...(profile.name === undefined ? {} : { displayName: profile.name }),
+    ...(profile.gender === undefined ? {} : { gender: profile.gender }),
+  };
 }
 
 /**

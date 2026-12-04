@@ -24,6 +24,7 @@ import type {
   LatestTurnReader,
   UsageTracking,
 } from "../worker/index.ts";
+import type { TurnHookRegistry } from "../worker/turn-hooks.ts";
 import type { ConversationCompactor, MemoryWriterLookup, SummaryReader } from "../state/index.ts";
 import type { WorkflowDeps } from "../workflows/types.ts";
 import type { WorkflowPort } from "../workflows/service.ts";
@@ -104,6 +105,8 @@ export interface Services {
    * pool soi vạch để gom tin gửi liên tiếp).
    */
   readonly turns: LatestTurnReader;
+  /** Hook riêng từng kênh chạy trước LLM (worker/turn-hooks.ts) — Messenger: lấy hồ sơ khách. */
+  readonly turnHooks: TurnHookRegistry;
   /**
    * Đường ghi trí nhớ dài hạn THEO AGENT (distill theo lô → embed → pgvector) — mỗi agent chưng
    * cất bằng `memorySpec` của nó. undefined khi thiếu GEMINI_API_KEY → hệ chạy bằng ngắn hạn,

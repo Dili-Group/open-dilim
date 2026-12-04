@@ -140,11 +140,17 @@ export interface MessengerChannelConfig extends BaseChannelConfig {
   readonly verifyToken: string;
   /** Page Access Token để gọi Send API. undefined = kênh chỉ nhận, egress rơi về console. */
   readonly pageAccessToken?: string;
+  /**
+   * Xin field `gender` ở User Profile API. CHỈ bật khi app đã được duyệt quyền `pages_user_gender`:
+   * chưa duyệt mà xin là Graph lỗi cả request, mất luôn tên khách.
+   */
+  readonly profileGender: boolean;
 }
 
 /**
  * Đọc config kênh Messenger theo tiền tố env: `<PREFIX>_PAGE_ID`, `<PREFIX>_APP_SECRET`,
- * `<PREFIX>_VERIFY_TOKEN`, `<PREFIX>_PAGE_ACCESS_TOKEN` (tuỳ chọn).
+ * `<PREFIX>_VERIFY_TOKEN`, `<PREFIX>_PAGE_ACCESS_TOKEN` (tuỳ chọn), `<PREFIX>_PROFILE_GENDER`
+ * (tuỳ chọn, mặc định tắt).
  *
  * Thiếu 1 trong 3 cái đầu → undefined = kênh KHÔNG đăng ký, webhook 404. Mặc định đóng: không
  * có App Secret thì không verify được chữ ký, mà nhận tin chưa verify là ai cũng giả được khách.
@@ -162,6 +168,7 @@ function messengerChannel(prefix: string): MessengerChannelConfig | undefined {
     appSecret,
     verifyToken,
     ...(pageAccessToken === undefined ? {} : { pageAccessToken }),
+    profileGender: boolEnv(`${prefix}_PROFILE_GENDER`, false),
   };
 }
 

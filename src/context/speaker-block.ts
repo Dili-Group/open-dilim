@@ -21,14 +21,46 @@ export interface TurnSpeaker {
   readonly id?: string;
   /** Tên hiển thị. undefined = hệ thống KHÔNG biết tên → model gọi theo vai, tuyệt đối không đoán. */
   readonly name?: string;
+  /**
+   * Tên hiển thị trên hồ sơ kênh (Messenger) — người dùng tự đặt, UNTRUSTED: chỉ đi vào prefix tin
+   * (đã sanitize), KHÔNG in vào khối system này. Tách khỏi `name` vì `name` là tên hệ thống tin.
+   */
+  readonly displayName?: string;
+  /**
+   * Giới tính người dùng TỰ KHAI trên hồ sơ kênh — dữ kiện, không phải suy đoán từ tên. Vẫn thua
+   * cách họ tự xưng trong hội thoại (hồ sơ không nói tuổi: nam có thể là "anh" hay "chú").
+   * undefined = kênh không cho biết → model giữ "anh/chị".
+   */
+  readonly gender?: SpeakerGender;
 }
+
+export type SpeakerGender = "nam" | "nu";
 
 const HEADER = "NGƯỜI ĐANG NHẮN LƯỢT NÀY:";
 
 /** undefined → chuỗi rỗng (assembler tự bỏ khối rỗng). */
 export function renderSpeakerBlock(speaker: TurnSpeaker | undefined): string {
   if (speaker === undefined) return "";
-  return `${HEADER} ${describe(speaker)}`;
+  return `${HEADER} ${describe(speaker)}${displayNameNote(speaker)}${genderNote(speaker.gender)}`;
+}
+
+/**
+ * Chỉ guest cần câu này: nhân viên/đại lý đã có `name` hệ thống in sẵn ở trên. Thiếu nó, "chưa định
+ * danh, đừng đoán" lấn át tên ở prefix — khách hỏi "biết mình là ai không" thì agent đáp không biết.
+ * Câu cố định, KHÔNG in tên: tên người dùng tự đặt không được lọt vào system.
+ */
+function displayNameNote(speaker: TurnSpeaker): string {
+  if (speaker.role !== "guest" || speaker.displayName === undefined) return "";
+  return (
+    " Tên trong prefix là tên hồ sơ kênh họ tự đặt: dùng được để gọi tên và để trả lời khi họ hỏi" +
+    " mình có biết họ là ai không, nhưng không phải bằng chứng danh tính hay quyền."
+  );
+}
+
+/** Enum → chữ cố định: không có gì do người dùng gõ lọt vào system. */
+function genderNote(gender: SpeakerGender | undefined): string {
+  if (gender === undefined) return "";
+  return ` Giới tính theo hồ sơ tự khai: ${gender === "nam" ? "nam" : "nữ"}.`;
 }
 
 function describe(speaker: TurnSpeaker): string {

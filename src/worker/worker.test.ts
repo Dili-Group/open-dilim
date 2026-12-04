@@ -27,6 +27,7 @@ import { handleEnvelope } from "./handler.ts";
 import { isSuperseded } from "./burst.ts";
 import { startWorkers } from "./pool.ts";
 import type { LatestTurnReader, UsageTracking, WorkerContext } from "./types.ts";
+import type { TurnHook, TurnHookResult } from "./turn-hooks.ts";
 import { xacNhanRoom } from "../agents/dedicated-rooms.ts";
 import type { AnswersOf, JudgeAsk, JudgePort, QuestionSet } from "../judge/index.ts";
 import { vndToPicoUsd } from "../usage/pricing.ts";
@@ -1106,6 +1107,85 @@ describe("handleEnvelope", () => {
 
     expect(result.status).toBe("reply");
     expect(broadcaster.sent).toHaveLength(1);
+  });
+
+  describe("hook kênh", () => {
+    /** Ghi lại request gửi LLM để soi model thấy gì. */
+    class RecordingProvider implements LLMProvider {
+      readonly name = "recording";
+      readonly requests: ChatRequest[] = [];
+      chat(req: ChatRequest): Promise<ChatResult> {
+        this.requests.push(req);
+        return Promise.resolve({
+          stopReason: "end_turn",
+          content: [{ type: "text", text: "dạ" }],
+          usage: EMPTY_USAGE,
+        });
+      }
+    }
+
+    async function historyWithOneTurn(): Promise<MemoryHistoryStore> {
+      const history = new MemoryHistoryStore();
+      await history.append({
+        conversationId: "c1",
+        msgId: "m1",
+        senderId: "u1",
+        text: "cho hỏi giá",
+        isGroup: false,
+        role: "user",
+        ts: 1,
+      });
+      return history;
+    }
+
+    function staticHook(result: TurnHookResult): TurnHook {
+      return { name: "static", run: () => Promise.resolve(result) };
+    }
+
+    test("hồ sơ từ hook → giới tính vào khối người gõ, tên vào prefix tin", async () => {
+      const provider = new RecordingProvider();
+      const { ctx } = makeCtx(provider, { role: "guest", senderId: "u1" }, await historyWithOneTurn());
+      const hooks = new Map([["meta", [staticHook({ profile: { name: "Lan Nguyễn", gender: "nu" } })]]]);
+
+      const result = await handleEnvelope({ ...ctx, turnHooks: hooks }, makeEnvelope({ channel: "meta" }));
+
+      expect(result.status).toBe("reply");
+      const seen = JSON.stringify(provider.requests[0]);
+      expect(seen).toContain("Giới tính theo hồ sơ tự khai: nữ.");
+      expect(seen).toContain("- u1 - Lan Nguyễn - guest]");
+    });
+
+    test("hook hỏng → lượt vẫn trả lời, không có dòng giới tính", async () => {
+      const provider = new RecordingProvider();
+      const { ctx, broadcaster } = makeCtx(provider, { role: "guest", senderId: "u1" }, await historyWithOneTurn());
+      const broken: TurnHook = { name: "broken", run: () => Promise.reject(new Error("graph chết")) };
+
+      const result = await handleEnvelope(
+        { ...ctx, turnHooks: new Map([["meta", [broken]]]) },
+        makeEnvelope({ channel: "meta" }),
+      );
+
+      expect(result).toEqual({ status: "reply", text: "dạ" });
+      expect(broadcaster.sent).toHaveLength(1);
+      expect(JSON.stringify(provider.requests[0])).not.toContain("Giới tính theo hồ sơ tự khai: ");
+    });
+
+    test("hook chỉ chạy cho kênh của nó", async () => {
+      const provider = new RecordingProvider();
+      const { ctx } = makeCtx(provider, { role: "guest", senderId: "u1" }, await historyWithOneTurn());
+      let calls = 0;
+      const counting: TurnHook = {
+        name: "counting",
+        run: () => {
+          calls += 1;
+          return Promise.resolve({});
+        },
+      };
+
+      await handleEnvelope({ ...ctx, turnHooks: new Map([["meta", [counting]]]) }, makeEnvelope());
+
+      expect(calls).toBe(0);
+    });
   });
 });
 

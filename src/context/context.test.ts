@@ -504,6 +504,20 @@ describe("khối NGƯỜI ĐANG NHẮN LƯỢT NÀY", () => {
     expect(text).toContain("Chưa định danh");
     expect(text).not.toContain("userId=");
     expect(text).not.toContain("customerId=");
+    expect(text).not.toContain("hồ sơ kênh");
+  });
+
+  // Bug thật (Messenger): hook đã lấy được tên, prefix có tên, nhưng khối này chỉ nói "chưa định
+  // danh, đừng đoán" → khách hỏi "biết mình là ai không" thì agent đáp "em chưa biết anh/chị là ai".
+  test("guest có tên hồ sơ kênh → cho phép gọi tên trong prefix, KHÔNG in chính cái tên", async () => {
+    const ctx = await assembleTurnContext(sources(), {
+      history: [entry()],
+      speaker: { role: "guest", displayName: "Nguyễn Công Giới" },
+    });
+    const text = sys(ctx);
+    expect(text).toContain("Chưa định danh");
+    expect(text).toContain("Tên trong prefix là tên hồ sơ kênh");
+    expect(text).not.toContain("Nguyễn Công Giới");
   });
 
   // Vai đổi theo từng người gõ trong cùng phòng → lọt vào khối cache là cache không bao giờ trúng.

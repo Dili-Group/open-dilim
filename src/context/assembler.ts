@@ -151,7 +151,7 @@ function toMessages(
       };
     }
     const speaker = speakers?.get(entry?.senderId ?? "");
-    const name = sanitizeField(speaker?.name ?? entry?.senderName ?? UNKNOWN_FIELD);
+    const name = sanitizeField(speaker?.name ?? speaker?.displayName ?? entry?.senderName ?? UNKNOWN_FIELD);
     const role = speaker?.role ?? UNKNOWN_FIELD;
     const prefix = `[${formatTurnTime(entry?.ts ?? 0)} - ${sanitizeField(entry?.senderId ?? UNKNOWN_FIELD)} - ${name} - ${role}]`;
     // Người gõ mà chèn đúng chuỗi thẻ (thấy nó rò ra ở lượt trước, hoặc đoán trúng) là đóng được

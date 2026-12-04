@@ -20,6 +20,7 @@ import type { WorkflowPort } from "../workflows/service.ts";
 export type { UsageTracking } from "../usage/types.ts";
 import type { UsageTracking } from "../usage/types.ts";
 import type { McpStatusPort } from "../mcp/types.ts";
+import type { TurnHookRegistry } from "./turn-hooks.ts";
 
 /**
  * 1 message đã giao cho worker, kèm quyền định đoạt: `ack` = xong, gỡ khỏi queue; `retryLater` =
@@ -130,6 +131,11 @@ export interface WorkerContext {
    * ngoài đi lối khác (AgentDeps.mcp), không qua đây. undefined = chưa nối tầng MCP.
    */
   readonly mcp?: McpStatusPort;
+  /**
+   * Hook riêng từng kênh, chạy sau STATE, trước AGENT (turn-hooks.ts). Thiếu kênh nào = kênh đó
+   * không có hook, không phải lỗi.
+   */
+  readonly turnHooks?: TurnHookRegistry;
 }
 
 /** Bó đầy đủ để start pool: context + nguồn queue + số worker. */
