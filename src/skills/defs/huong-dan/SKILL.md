@@ -1,6 +1,6 @@
 ---
 name: huong-dan
-description: Chỉ đại lý CÁCH LÀM và cấp link tài liệu chính thức — quên mật khẩu / đăng nhập app, ký hợp đồng, đăng ký MST hộ kinh doanh, ký rules hệ thống, lấy API Key và gắn webhook PosCake (Pancake POS) để đơn tự về hệ thống, tích hợp app giao hàng cá nhân (Viettel Post), cách tạo đơn trên app, quy trình thanh toán - COD - hoá đơn, giờ shipper lấy hàng, địa chỉ kho, bảng giá niêm yết, drive tài liệu, group cộng đồng, ai phụ trách việc gì (trùng đơn, bán sai giá, đăng ký sale mới, khiếu nại - vi phạm Rule), và cách dùng DiLiM CRM (đăng nhập CRM, link mời sale, khách hàng, lịch chăm sóc, lên đơn CRM, kiểm tra trùng đơn, hộp thư Fanpage, kết nối Zalo, hoa hồng - doanh thu, mức chạy ads, chia khách, báo cáo ads, quản lý đội, đào tạo). Load khi đại lý hỏi "làm sao", "cách nào", "hướng dẫn", "link ở đâu", "chưa biết làm", "quên mật khẩu", "đăng ký ở đâu", "API key", "webhook", "poscake", "pancake", "liên hệ ai", "ai phụ trách", "trùng đơn", "khiếu nại", "đăng ký sale", "CRM", "hoa hồng", "chia khách", "hộp thư", "chăm sóc khách".
+description: Chỉ đại lý CÁCH LÀM và cấp link tài liệu chính thức — quên mật khẩu / đăng nhập app, ký hợp đồng, đăng ký MST hộ kinh doanh, ký rules hệ thống, lấy API Key và gắn webhook PosCake (Pancake POS) để đơn tự về hệ thống, tích hợp đơn vị vận chuyển (Viettel Post, GHN, SPX) trong Cài đặt, cách tạo đơn trên app, quy trình thanh toán - COD - hoá đơn, giờ shipper lấy hàng, địa chỉ kho, bảng giá niêm yết, drive tài liệu, group cộng đồng, ai phụ trách việc gì (trùng đơn, bán sai giá, đăng ký sale mới, khiếu nại - vi phạm Rule), và cách dùng DiLiM CRM (đăng nhập CRM, link mời sale, khách hàng, lịch chăm sóc, lên đơn CRM, kiểm tra trùng đơn, hộp thư Fanpage, kết nối Zalo, hoa hồng - doanh thu, mức chạy ads, chia khách, báo cáo ads, quản lý đội, đào tạo). Load khi đại lý hỏi "làm sao", "cách nào", "hướng dẫn", "link ở đâu", "chưa biết làm", "quên mật khẩu", "đăng ký ở đâu", "API key", "webhook", "poscake", "pancake", "liên hệ ai", "ai phụ trách", "trùng đơn", "khiếu nại", "đăng ký sale", "CRM", "hoa hồng", "chia khách", "hộp thư", "chăm sóc khách".
 agents: dealer
 ---
 
@@ -17,7 +17,7 @@ tiền bao nhiêu, bậc nào) — việc đó ở skill khác.
 | Ký hợp đồng ở đâu, MST hộ kinh doanh, quy định chiết khấu là gì | `references/gia-nhap.md` |
 | Rules hệ thống, form rule, nộp bản scan, khai page/shop | `references/rules-he-thong.md` |
 | PosCake / Pancake POS: lấy API Key, Shop ID, gắn webhook để đơn tự về hệ thống — và **nạp** tài khoản đó vào hệ thống (`nap_poscake`) | `references/poscake.md` |
-| Tích hợp app giao hàng cá nhân / Viettel Post với hệ thống, tích hợp để làm gì | `references/tich-hop-van-chuyen.md` |
+| Tích hợp / kết nối đơn vị vận chuyển (Viettel Post, GHN, SPX) với hệ thống, tích hợp để làm gì | `references/tich-hop-van-chuyen.md` |
 | Tạo đơn trên hệ thống thế nào, điền ô nào, ghi tên hàng ra sao | `references/tao-don.md` |
 | Lên đơn xong trả tiền kiểu gì, COD về khi nào, hoá đơn ra sao | `references/thanh-toan-cod.md` |
 | Mấy giờ shipper lấy hàng, kho ở đâu | `references/kho-lay-hang.md` |
@@ -72,7 +72,6 @@ dòng đó.
 | PosCake (Pancake POS) | https://pos.pages.fm |
 | Video tạo tài khoản Viettel Post (1) | https://www.youtube.com/watch?v=n06g7lAh_9I |
 | Video tạo tài khoản Viettel Post (2) | https://youtu.be/B7xywuTDGUc |
-| Video tích hợp với Hệ thống DiLiM | https://youtu.be/yq1fH-tmzYs?list=PLhrRBPvwjwrXYm3IYiefWFgSZL-ypNtXa&t=167 |
 | Bảng giá niêm yết | https://docs.google.com/spreadsheets/d/16fPI2XwRYaVfALeo_atx9zxxZDASzQLUV4RFZlpHpWA/edit?gid=1114013565#gid=1114013565 |
 | Drive tài liệu tổng | https://drive.google.com/drive/u/0/folders/1FvTZlP-LXfqB23vwP84IoZmBnQvlG2N6 |
 | Trang hướng dẫn đại lý (bản đầy đủ) | https://dilim-guide-docs.solitary-rice-590b.workers.dev |
@@ -83,11 +82,12 @@ dòng đó.
 1. **Gửi trọn một lần.** Đủ các bước + link trong MỘT tin. Không nhỏ giọt từng bước rồi bắt hỏi tiếp.
 2. **Chỉ gửi link trong bảng trên.** Việc không có link → nói thẳng là chưa có link cho việc đó rồi
    chuyển Nhóm Hỗ trợ. **Không đoán URL**, không rút gọn, không đổi domain.
-3. **Agent không làm hộ.** Không ký hộ hợp đồng, không nộp form hộ, không tích hợp hộ tài khoản vận
-   chuyển, không đăng nhập hộ, không duyệt group. Nói rõ đại lý tự làm hay ai làm.
+3. **Agent không làm hộ.** Không ký hộ hợp đồng, không nộp form hộ, không kết nối hộ tài khoản vận
+   chuyển (đại lý tự kết nối trong **Cài đặt → Vận chuyển**), không đăng nhập hộ, không duyệt group.
+   Nói rõ đại lý tự làm hay ai làm.
 4. **Số liệu chép đúng.** Giờ lấy hàng, địa chỉ kho, số điện thoại — chép nguyên, không làm tròn,
    không diễn giải lại.
-5. **Việc cần người xác nhận** (nộp rules, duyệt vào group riêng, tích hợp tài khoản vận chuyển) →
+5. **Việc cần người xác nhận** (nộp rules, duyệt vào group riêng) →
    đề nghị đại lý nhắn **Nhóm Hỗ trợ**. Riêng việc đã có **người phụ trách đích danh** (trùng đơn,
    sai giá, đăng ký sale mới, Rule) → chỉ thẳng người đó theo `references/nhan-su-phu-trach.md`.
 6. Đại lý hỏi lại lần hai → **không lặp nguyên tin cũ**. Thêm dữ kiện mới, hoặc chuyển Nhóm Hỗ trợ.

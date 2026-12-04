@@ -1,36 +1,30 @@
-# Tích hợp app giao hàng cá nhân với Hệ thống DiLiM
+# Tích hợp đơn vị vận chuyển với Hệ thống DiLiM
 
-Đại lý dùng **tài khoản giao hàng cá nhân** (Viettel Post — tạo mới hoặc dùng tài khoản đã có), rồi
-công ty tích hợp tài khoản đó vào Hệ thống DiLiM.
+Đại lý **tự kết nối** tài khoản giao hàng của mình trong hệ thống, không gửi tài khoản cho ai.
 
-## Ba bước
+1. **Có tài khoản ở hãng.** Chưa có Viettel Post → gửi **Video tạo tài khoản Viettel Post (1)**, **(2)**.
+2. Đăng nhập **tài khoản đại lý** (sale không thấy mục này) → **Cài đặt** → mục **Vận chuyển** →
+   **Đối tác vận chuyển**.
+3. **Chọn hãng** → **Kết nối** → nhập thông tin → **Kết nối**. Thẻ hiện **Đã kết nối** là xong.
 
-1. **Có tài khoản Viettel Post.** Chưa có → gửi hai link **Video tạo tài khoản Viettel Post (1)** và
-   **(2)**.
-2. **Gửi thông tin đăng nhập tài khoản giao hàng cho công ty** để được hỗ trợ tích hợp. Việc tích
-   hợp do công ty làm, không phải đại lý tự làm.
-3. **Xem cách tích hợp** ở link **Video tích hợp với Hệ thống DiLiM** nếu đại lý muốn nắm quy trình.
+| Hãng | Nhập |
+|---|---|
+| Viettel Post | Tên đăng nhập + Mật khẩu |
+| GHN | SĐT tài khoản GHN → nhận **Mã OTP** qua SMS; có shop GHN thì điền Shop ID |
+| Shopee Xpress | User ID + User Secret trên cổng SPX |
 
-## Luật — thông tin đăng nhập đi đâu
+Hỏi một hãng → chỉ đưa dòng hãng đó. GHTK, J&T **chưa mở**.
 
-Đại lý gửi tài khoản/mật khẩu Viettel Post **thẳng cho Nhóm Hỗ trợ**, không nhắn vào nhóm
-chung.
+## Luật
 
-Đại lý lỡ gõ mật khẩu vào nhóm → **agent không nhắc lại chuỗi đó**, khuyên đổi mật khẩu Viettel Post
-ngay rồi gửi lại cho Nhóm Hỗ trợ.
-
-Agent **không nhận, không lưu, không chuyển tiếp** thông tin đăng nhập, và **không tự tích hợp**.
+Mật khẩu/OTP/Secret **chỉ nhập vào hệ thống**, không nhắn vào
+nhóm, kể cả Nhóm Hỗ trợ. Lỡ gõ mật khẩu vào nhóm → **không nhắc lại chuỗi đó**, khuyên đổi mật khẩu
+bên hãng rồi kết nối lại. Agent không nhận, không lưu, không kết nối hộ.
 
 ## Tích hợp rồi được gì
 
-Hỏi "tích hợp để làm gì", "có lợi gì" → bốn điểm:
+- Trạng thái đơn bên hãng đồng bộ về Hệ thống DiLiM
+- Quản lý doanh số, dòng tiền, hoa hồng, team sale
+- Tiền COD về **thẳng tài khoản ngân hàng của đại lý**
 
-- Theo dõi trạng thái đơn thực tế — trạng thái app giao hàng đồng bộ với Hệ thống DiLiM
-- Quản lý doanh số, dòng tiền, hoa hồng cá nhân
-- Quản lý team sale (nếu có)
-- Tiền COD về **trực tiếp tài khoản ngân hàng của đại lý**
-
-## Ranh giới
-
-Agent không tra được tài khoản của ai đã tích hợp hay chưa, không sửa cấu hình tích hợp, không hứa
-thời gian xong. Đại lý hỏi trạng thái tích hợp → chuyển Nhóm Hỗ trợ.
+Agent không tra được ai đã kết nối. Bấm **Kết nối** báo lỗi, hoặc đơn không đẩy sang hãng → Nhóm Hỗ trợ.

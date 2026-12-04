@@ -149,6 +149,20 @@ describe("registry (defs thật)", () => {
     expect(await readBody(skill!)).toContain("11EpZt-du-wM8XigcWntfsKPyfjdMUxkB");
   });
 
+  test("huong-dan/tich-hop-van-chuyen: đại lý tự kết nối trong Cài đặt, không gửi tài khoản cho ai", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("huong-dan");
+    const ref = await readReference(skill!, "tich-hop-van-chuyen.md");
+    // Nhãn chép đúng giao diện app đại lý (dilim-system SettingsDialog + ShippingPanel).
+    expect(ref).toContain("**Cài đặt** → mục **Vận chuyển**");
+    expect(ref).toContain("**Đối tác vận chuyển**");
+    expect(ref).toContain("**Kết nối**");
+    expect(ref).toContain("Đã kết nối");
+    // Luồng cũ bắt đại lý gửi mật khẩu cho Nhóm Hỗ trợ — giờ tự kết nối, credentials chỉ vào hệ thống.
+    expect(ref).toContain("không nhắn vào\nnhóm, kể cả Nhóm Hỗ trợ");
+    expect(ref).not.toContain("thẳng cho Nhóm Hỗ trợ");
+  });
+
   test("huong-dan/poscake: nêu đường lấy API Key và cảnh báo key = quyền admin", async () => {
     const registry = await buildSkillRegistry();
     const skill = registry.get("huong-dan");
