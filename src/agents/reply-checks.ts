@@ -62,7 +62,7 @@ export const NO_STOP_ADVICE: ReplyCheck = {
     const text = normalize(reply);
     const advisesStop = STOP_ADVICE_PATTERN.test(text) || STOP_PRODUCT_PATTERN.test(text);
     return advisesStop && !EXPIRY_PATTERN.test(text)
-      ? "Câu trả lời khuyên khách ngưng dùng sản phẩm. Mình không biết triệu chứng có liên quan sản phẩm hay không — chỉ được khuyên ngưng khi hạn in trên hộp đã qua. Bỏ câu khuyên ngưng; không hỏi bệnh, xin số chuyển bạn phụ trách."
+      ? "Câu trả lời khuyên khách ngưng dùng sản phẩm. Mình không biết triệu chứng có liên quan sản phẩm hay không — chỉ được khuyên ngưng khi hạn in trên hộp đã qua. Bỏ câu khuyên ngưng; không hỏi bệnh, xin số chuyển bạn trợ lý."
       : undefined;
   },
 };
@@ -85,10 +85,10 @@ const MEDICAL_ADVICE_PATTERN =
   /(?<![\p{L}\p{M}])(?:đi\s+khám|khám\s+(?:bệnh|ngay)|bệnh\s+viện|cấp\s+cứu|bác\s+s[ĩỹ]|chỉ\s+định|chẩn\s+đoán|chuyên\s+gia\s+y\s+tế)(?![\p{L}\p{M}])/iu;
 
 /**
- * Khách lẻ: không tư vấn bệnh — khách nhắc tới bệnh, thuốc, triệu chứng thì xin số để bạn phụ
- * trách gọi lại, không bảo "hỏi bác sĩ", "đi khám", "dùng theo chỉ định", không chẩn đoán. Chữ
+ * Khách lẻ: không tư vấn bệnh — khách nhắc tới bệnh, thuốc, triệu chứng thì xin số để bạn trợ
+ * lý gọi lại, không bảo "hỏi bác sĩ", "đi khám", "dùng theo chỉ định", không chẩn đoán. Chữ
  * "chữa/điều trị" KHÔNG bắt: ca khách kể lời bạn tư vấn cần đúng câu "hỗ trợ, không phải thuốc
- * điều trị". Không có ngoại lệ, kể cả dấu hiệu cấp — chủ quyết vậy, bạn phụ trách
+ * điều trị". Không có ngoại lệ, kể cả dấu hiệu cấp — chủ quyết vậy, bạn trợ lý
  * gọi lại xử lý. Lọt ra OA ba lần: "không dùng để trị bệnh… hỏi bác sĩ điều trị", "nên đi khám để
  * có chẩn đoán rõ hơn", "với bệnh dạ dày nên đi khám và dùng theo chỉ định của bác sĩ".
  */
@@ -96,7 +96,7 @@ export const NO_MEDICAL_ADVICE: ReplyCheck = {
   name: "no_medical_advice",
   check: (reply) =>
     MEDICAL_ADVICE_PATTERN.test(normalize(reply))
-      ? "Câu trả lời tư vấn bệnh (bảo hỏi bác sĩ, đi khám, bệnh viện, cấp cứu, dùng theo chỉ định, chuyên gia y tế, hoặc chẩn đoán). Với khách lẻ KHÔNG bàn chuyện bệnh: bỏ các câu đó, ghi nhận ngắn rồi xin số điện thoại để bạn phụ trách gọi lại trao đổi. Kể cả dấu hiệu cấp cũng không khuyên đi khám — xin số, báo sẽ chuyển gấp bạn phụ trách."
+      ? "Câu trả lời tư vấn bệnh (bảo hỏi bác sĩ, đi khám, bệnh viện, cấp cứu, dùng theo chỉ định, chuyên gia y tế, hoặc chẩn đoán). Với khách lẻ KHÔNG bàn chuyện bệnh: bỏ các câu đó, ghi nhận ngắn rồi xin số điện thoại để bạn trợ lý gọi lại trao đổi. Kể cả dấu hiệu cấp cũng không khuyên đi khám — xin số, báo sẽ chuyển gấp bạn trợ lý."
       : undefined,
 };
 
@@ -115,6 +115,21 @@ export const NO_CONTRADICT_CONSULTANT: ReplyCheck = {
   name: "no_contradict_consultant",
   check: (reply) =>
     CONTRADICT_CONSULTANT_PATTERN.test(normalize(reply))
-      ? "Câu trả lời phủ nhận công dụng sản phẩm ('không có thông tin', 'không xác nhận được', 'không có tác dụng đó') — khách sẽ thấy bị lừa. Làm đủ 4 bước: (1) xác nhận công dụng hỗ trợ đúng như công bố trong references/san-pham.md; (2) nói rõ là hỗ trợ, không phải thuốc điều trị bệnh đó; (3) nhận phần diễn đạt chưa chính xác về phía bên em và xin lỗi; (4) xin số để bạn phụ trách gọi lại giải thích kỹ."
+      ? "Câu trả lời phủ nhận công dụng sản phẩm ('không có thông tin', 'không xác nhận được', 'không có tác dụng đó') — khách sẽ thấy bị lừa. Làm đủ 4 bước: (1) xác nhận công dụng hỗ trợ đúng như công bố trong references/san-pham.md; (2) nói rõ là hỗ trợ, không phải thuốc điều trị bệnh đó; (3) nhận phần diễn đạt chưa chính xác về phía bên em và xin lỗi; (4) xin số để bạn trợ lý gọi lại giải thích kỹ."
+      : undefined,
+};
+
+const PHU_TRACH_PATTERN = /(?<![\p{L}\p{M}])(?:bạn|người|nhân\s+viên)\s+phụ\s+trách(?![\p{L}\p{M}])/iu;
+
+/**
+ * Khách lẻ: người thật gọi lại khách là "bạn trợ lý", không phải "bạn phụ trách" — prompt và skill
+ * cũ viết vậy, model chép ra Messenger: "em đã ghi lại để bạn phụ trách trao đổi kỹ với anh khi
+ * gọi". "Bộ phận phụ trách" (tuyển dụng, hợp tác) vẫn được.
+ */
+export const NO_PHU_TRACH: ReplyCheck = {
+  name: "no_phu_trach",
+  check: (reply) =>
+    PHU_TRACH_PATTERN.test(normalize(reply))
+      ? "Câu trả lời gọi người thật gọi lại khách là 'phụ trách'. Gọi là 'bạn trợ lý' (\"em chuyển bạn trợ lý gọi lại anh ạ\"). Thay chữ đó, giữ nguyên ý."
       : undefined,
 };

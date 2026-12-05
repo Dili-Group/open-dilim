@@ -8,6 +8,7 @@ import {
   NO_CONTRADICT_CONSULTANT,
   NO_DOCTOR_MENTION,
   NO_MEDICAL_ADVICE,
+  NO_PHU_TRACH,
   NO_STOP_ADVICE,
 } from "./reply-checks.ts";
 import { customerProfile } from "./roots/customer.ts";
@@ -122,7 +123,7 @@ describe("NO_STOP_ADVICE", () => {
     expect(
       NO_STOP_ADVICE.check("Dạ anh đau ngón chân từ khi nào ạ, có từ trước khi uống AFCRICH không?"),
     ).toBeUndefined();
-    expect(NO_STOP_ADVICE.check("Em dừng ở đây, bạn phụ trách gọi anh ạ")).toBeUndefined();
+    expect(NO_STOP_ADVICE.check("Em dừng ở đây, bạn trợ lý gọi anh ạ")).toBeUndefined();
     expect(NO_STOP_ADVICE.check("Mẫu này bên em ngưng bán rồi ạ")).toBeUndefined();
   });
 });
@@ -137,7 +138,7 @@ const LEAKED_CONTRADICT_REPLY =
 // Câu đúng cho ca "bạn tư vấn nói SP hỗ trợ X": xác nhận công dụng công bố, tách hỗ trợ khỏi điều
 // trị, nhận phần diễn đạt chưa rõ về phía công ty, xin số. Phải lọt qua cả hai check.
 const FOUR_STEP_REPLY =
-  "Dạ đúng ạ, sản phẩm có hỗ trợ tiêu hóa, là thực phẩm bổ sung chứ không phải thuốc điều trị ạ. Nếu bên em nói chưa rõ thì em xin lỗi anh/chị, anh/chị cho em xin số điện thoại để bạn phụ trách gọi giải thích kỹ ạ.";
+  "Dạ đúng ạ, sản phẩm có hỗ trợ tiêu hóa, là thực phẩm bổ sung chứ không phải thuốc điều trị ạ. Nếu bên em nói chưa rõ thì em xin lỗi anh/chị, anh/chị cho em xin số điện thoại để bạn trợ lý gọi giải thích kỹ ạ.";
 
 // Lần sau, khách hỏi viêm loét / trào ngược dạ dày: vẫn bác lời bạn tư vấn và bảo đi khám.
 const LEAKED_STOMACH_REPLY =
@@ -206,6 +207,31 @@ describe("NO_CONTRADICT_CONSULTANT", () => {
   });
 });
 
+// Tin đã lọt ra Messenger: khách nhắn "tôi rất lo lắng".
+const LEAKED_PHU_TRACH_REPLY =
+  "Dạ em hiểu anh đang lo lắng ạ. Phần này em không bàn được qua chat, em đã ghi lại để bạn phụ trách trao đổi kỹ với anh khi gọi.";
+
+describe("NO_PHU_TRACH", () => {
+  test("tin đã lọt ra Messenger → bắt", () => {
+    expect(NO_PHU_TRACH.check(LEAKED_PHU_TRACH_REPLY)).toBeDefined();
+  });
+
+  test("người phụ trách, nhân viên phụ trách, dạng NFD → bắt", () => {
+    expect(NO_PHU_TRACH.check("Em chuyển người phụ trách gọi lại cô ạ")).toBeDefined();
+    expect(NO_PHU_TRACH.check("Nhân viên phụ trách sẽ liên hệ anh ạ")).toBeDefined();
+    expect(NO_PHU_TRACH.check("để bạn phụ trách gọi lại ạ".normalize("NFD"))).toBeDefined();
+  });
+
+  test("bạn trợ lý, bộ phận phụ trách (tuyển dụng/hợp tác) → đạt", () => {
+    expect(
+      NO_PHU_TRACH.check("Dạ em hiểu anh đang lo lắng ạ. Em đã ghi lại để bạn trợ lý trao đổi kỹ với anh khi gọi ạ."),
+    ).toBeUndefined();
+    expect(
+      NO_PHU_TRACH.check("Dạ anh/chị để lại số điện thoại, em chuyển bộ phận phụ trách liên hệ lại ạ."),
+    ).toBeUndefined();
+  });
+});
+
 describe("khai checks trên root", () => {
   test("hai kênh khách lẻ kiểm câu tư vấn bệnh và câu bác lời bạn tư vấn", () => {
     for (const profile of [customerProfile, saleFacebookProfile]) {
@@ -230,5 +256,10 @@ describe("khai checks trên root", () => {
   test("hai kênh khách lẻ kiểm câu kết nhé/nha", () => {
     expect(customerProfile.replyChecks).toContain(NO_CASUAL_CLOSING);
     expect(saleFacebookProfile.replyChecks).toContain(NO_CASUAL_CLOSING);
+  });
+
+  test("hai kênh khách lẻ kiểm chữ 'phụ trách'", () => {
+    expect(customerProfile.replyChecks).toContain(NO_PHU_TRACH);
+    expect(saleFacebookProfile.replyChecks).toContain(NO_PHU_TRACH);
   });
 });

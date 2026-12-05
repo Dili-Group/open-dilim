@@ -18,6 +18,7 @@ import {
   NO_CASUAL_CLOSING,
   NO_CONTRADICT_CONSULTANT,
   NO_MEDICAL_ADVICE,
+  NO_PHU_TRACH,
   NO_STOP_ADVICE,
 } from "../reply-checks.ts";
 import { AgentType, type RootAgentProfile } from "../types.ts";
@@ -32,5 +33,12 @@ export const customerProfile: RootAgentProfile = {
   tools: [...COMMON_TOOLS, ...CUSTOMER_LEAD_TOOLS, ...VISION_TOOLS, ...DOC_TOOLS],
   // Khách mở đầu bằng sticker/ảnh không chữ: hỏi lại, không đoán ảnh (agents/runtime/unclear-opening.ts).
   unclearOpeningReply: "Dạ anh/chị cần em hỗ trợ gì ạ?",
-  replyChecks: [NO_AD_DISCLAIMER, NO_CASUAL_CLOSING, NO_STOP_ADVICE, NO_MEDICAL_ADVICE, NO_CONTRADICT_CONSULTANT],
+  replyChecks: [
+    NO_AD_DISCLAIMER,
+    NO_CASUAL_CLOSING,
+    NO_STOP_ADVICE,
+    NO_MEDICAL_ADVICE,
+    NO_CONTRADICT_CONSULTANT,
+    NO_PHU_TRACH,
+  ],
 };

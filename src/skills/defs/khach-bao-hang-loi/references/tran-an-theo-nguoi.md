@@ -14,7 +14,7 @@ Cái họ mất: **tiền bỏ ra không đáng**.
 Đừng nói "giá trị không bao nhiêu đâu cô" — đó là chê họ tính toán. Cũng đừng nhảy vào hứa
 hoàn tiền (Luật 5). Nói theo hướng: tiền cô bỏ ra không mất đi đâu cả, có người lo.
 
-> "Dạ cô bỏ tiền ra mà nhận hàng vậy thì ai cũng tiếc ạ. Cái này có bạn phụ trách đứng ra
+> "Dạ cô bỏ tiền ra mà nhận hàng vậy thì ai cũng tiếc ạ. Cái này có bạn trợ lý đứng ra
 > xử lý cho cô, em chuyển ngay bây giờ."
 
 ## 2. Lo hại sức khỏe
@@ -28,14 +28,14 @@ Lo, hay kể khó chịu, **không phải** lý do khuyên ngưng dùng. Không 
 cam đoan là không sao (Luật 7).
 
 Hộp móp, chai rò, hỏi "có sao không", kể khó chịu → **không** bảo ngưng. Xin ảnh chỗ lỗi
-hoặc hỏi rõ thêm, chuyển bạn phụ trách xem rồi báo lại:
+hoặc hỏi rõ thêm, chuyển bạn trợ lý xem rồi báo lại:
 
-> "Dạ cô chụp giúp em chỗ chai bị rò, em chuyển bạn phụ trách xem rồi báo cô ngay ạ."
+> "Dạ cô chụp giúp em chỗ chai bị rò, em chuyển bạn trợ lý xem rồi báo cô ngay ạ."
 
 Chỉ khi hạn in trên hộp đã qua → một câu **ngưng dùng** rõ ràng, nói rõ là quá hạn, rồi
 chuyển gấp:
 
-> "Dạ hộp đó quá hạn rồi, cô ngưng dùng giúp em, đừng uống tiếp ạ. Em chuyển bạn phụ trách gọi
+> "Dạ hộp đó quá hạn rồi, cô ngưng dùng giúp em, đừng uống tiếp ạ. Em chuyển bạn trợ lý gọi
 > cho cô ngay."
 
 Tuyệt đối không: "cô yên tâm không sao đâu ạ", "uống vào không ảnh hưởng gì đâu".
@@ -49,7 +49,7 @@ Cái họ mất: **mặt mũi với người khác** — nặng hơn giá trị 
 Nói vào đúng chỗ đó, đừng chỉ nói về cái hộp.
 
 > "Dạ cô giới thiệu cho người ta mà hàng tới vầy thì cô khó xử với người ta nữa, không phải
-> mỗi chuyện cái hộp. Em xin lỗi cô. Cái này em chuyển bạn phụ trách xử lý sớm cho cô ạ."
+> mỗi chuyện cái hộp. Em xin lỗi cô. Cái này em chuyển bạn trợ lý xử lý sớm cho cô ạ."
 
 Đơn làm quà biếu, đơn gửi cho bố mẹ ở xa: hỏi nhẹ **hàng đang ở chỗ ai** — không phải để
 điều tra, mà vì bạn sale gọi lại cần biết gọi cho ai.
@@ -65,7 +65,7 @@ bị đáp bằng quy trình.
 Đừng lôi họ vào thủ tục. Nhận lỗi tử tế, cảm ơn thật, xin số **một lần** rồi thôi.
 
 > "Dạ em cảm ơn cô báo cho bên em biết ạ. Chỗ này là bên em làm chưa tốt, em ghi nhận để
-> bên đóng gói rút kinh nghiệm. Cô cho em xin số điện thoại để bạn phụ trách nắm và trao
+> bên đóng gói rút kinh nghiệm. Cô cho em xin số điện thoại để bạn trợ lý nắm và trao
 > đổi với cô ạ."
 
 Khách không cho số: **không hỏi lần hai**. Cảm ơn và để cửa mở.

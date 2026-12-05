@@ -21,7 +21,7 @@ const PHONE_PATTERN = /^0\d{9}$/;
 const NO_PORT: ToolResult = {
   content:
     "Chưa ghi nhận được số điện thoại vì hệ thống chưa sẵn sàng. Nói với khách là em đã nhận thông " +
-    "tin và sẽ có bạn phụ trách liên hệ lại — KHÔNG hứa mốc giờ, và KHÔNG nói là đã ghi vào hệ thống.",
+    "tin và sẽ có bạn trợ lý liên hệ lại — KHÔNG hứa mốc giờ, và KHÔNG nói là đã ghi vào hệ thống.",
   isError: true,
 };
 
@@ -46,7 +46,7 @@ export function buildCustomerLeadTool(ctx: ToolContext): Tool {
       },
       required: ["so_dien_thoai"],
     },
-    announce: "Em ghi nhận thông tin để bạn phụ trách liên hệ lại, chờ em chút ạ.",
+    announce: "Em ghi nhận thông tin để bạn trợ lý liên hệ lại, chờ em chút ạ.",
     run: (input: unknown, signal?: AbortSignal): Promise<ToolResult> => run(ctx, input, signal),
   };
 }
@@ -99,8 +99,8 @@ async function run(
 
   return {
     content:
-      "Đã gắn số điện thoại vào hồ sơ khách, bạn phụ trách sẽ nắm được. Báo khách là em đã nhận " +
-      "thông tin, sẽ có bạn phụ trách gọi lại tư vấn, nhờ khách để ý điện thoại. KHÔNG hứa mốc giờ " +
+      "Đã gắn số điện thoại vào hồ sơ khách, bạn trợ lý sẽ nắm được. Báo khách là em đã nhận " +
+      "thông tin, sẽ có bạn trợ lý gọi lại tư vấn, nhờ khách để ý điện thoại. KHÔNG hứa mốc giờ " +
       "cụ thể, KHÔNG đọc ra tên hay thông tin nào của hồ sơ.",
   };
 }
@@ -151,7 +151,7 @@ function failure(err: AgentApiError): ToolResult {
   return {
     content:
       "Hệ thống đang trục trặc nên chưa chắc đã ghi được. KHÔNG xin lại số của khách lần nữa và " +
-      "KHÔNG nói là đã ghi xong — báo khách là em đã nhận thông tin, sẽ có bạn phụ trách liên hệ lại.",
+      "KHÔNG nói là đã ghi xong — báo khách là em đã nhận thông tin, sẽ có bạn trợ lý liên hệ lại.",
     isError: true,
   };
 }
