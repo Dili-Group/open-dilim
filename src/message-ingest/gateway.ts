@@ -11,9 +11,16 @@ import type { Envelope, HistoryEntry } from "../types/index.ts";
 import { isRecord } from "./adapters/payload.ts";
 import type { IngestDeps } from "./deps.ts";
 import type { ChannelFactory } from "./factory.ts";
-import { isSupersedable, type Ingestor, type ParsedMessage } from "./ingestor.ts";
+import {
+  isSupersedable,
+  type HumanReply,
+  type Ingestor,
+  type ParsedMessage,
+} from "./ingestor.ts";
 
 const WEBHOOK_PREFIX = "/webhook/";
+/** Soi trọn bộ đệm history (state/session.ts giữ tối đa 40 lượt) tìm lượt agent đã trả lời. */
+const AGENT_REPLY_LOOKBACK_TURNS = 40;
 const SETTING_SEGMENT = "setting";
 const BEARER_PREFIX = "Bearer ";
 
@@ -52,8 +59,10 @@ export function createGateway(factory: ChannelFactory, deps: IngestDeps) {
     }
 
     let messages: ParsedMessage[];
+    let humanReplies: HumanReply[];
     try {
       messages = ingestor.parse(payload);
+      humanReplies = ingestor.parseHumanReplies?.(payload) ?? [];
     } catch (err) {
       console.error(`[ingest:${channel}] parse lỗi:`, err);
       captureError(err, "ingest.parse", { channel });
@@ -62,6 +71,12 @@ export function createGateway(factory: ChannelFactory, deps: IngestDeps) {
 
     // Cô lập per-event: 1 event lỗi không làm rớt các event khác trong cùng webhook.
     let anyFailed = false;
+    // Tắt thread TRƯỚC tin khách cùng webhook: nhân viên vừa nhảy vào thì tin khách ngay sau đó
+    // không được tới agent.
+    for (const reply of humanReplies) {
+      const ok = await handleHumanReply(deps, reply);
+      if (!ok) anyFailed = true;
+    }
     for (const msg of messages) {
       const ok = await processMessage(deps, msg);
       if (!ok) anyFailed = true;
@@ -158,6 +173,29 @@ async function processMessage(deps: IngestDeps, msg: ParsedMessage): Promise<boo
   } catch (err) {
     console.error(`[ingest:${msg.channel}] xử lý msg ${msg.msgId} lỗi:`, err);
     captureError(err, "ingest.process", { channel: msg.channel, msgId: msg.msgId });
+    return false;
+  }
+}
+
+/**
+ * Người nhắn khách thẳng từ tài khoản kênh trong thread agent ĐÃ trả lời → tắt reply thread đó:
+ * người đã tiếp quản, agent nói tiếp là chen ngang. Thread agent chưa trả lời thì để nguyên — tin
+ * tự động của platform (chào khách lần đầu) cũng đi đường này. Bật lại qua `/webhook/:channel/setting`.
+ *
+ * true = xong (kể cả không cần tắt). false = lỗi → 5xx để kênh gửi lại; tắt lại lần nữa vô hại.
+ */
+async function handleHumanReply(deps: IngestDeps, reply: HumanReply): Promise<boolean> {
+  const { settings, historyLookup } = deps;
+  if (settings === undefined || historyLookup === undefined) return true;
+  try {
+    const history = await historyLookup.recent(reply.threadId, AGENT_REPLY_LOOKBACK_TURNS);
+    if (!history.some((entry) => entry.role === "agent")) return true;
+    await settings.setReplyEnabled(reply.channel, reply.threadId, false);
+    console.info(`[ingest:${reply.channel}] người tiếp quản thread → tắt reply`);
+    return true;
+  } catch (err) {
+    console.error(`[ingest:${reply.channel}] tắt thread khi người tiếp quản lỗi:`, err);
+    captureError(err, "ingest.human_reply", { channel: reply.channel });
     return false;
   }
 }

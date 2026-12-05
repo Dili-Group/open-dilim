@@ -4,7 +4,12 @@ import { createHmac } from "node:crypto";
 import { describe, expect, test } from "bun:test";
 import type { MessengerChannelConfig } from "../config.ts";
 import type { Envelope, HistoryEntry } from "../types/index.ts";
-import { MessengerIngestor, parseMessengerPayload } from "./adapters/messenger.ts";
+import { AGENT_MESSAGE_METADATA } from "../broadcast/messenger.ts";
+import {
+  MessengerIngestor,
+  parseMessengerHumanReplies,
+  parseMessengerPayload,
+} from "./adapters/messenger.ts";
 import type { IngestDeps } from "./deps.ts";
 import { ChannelFactory } from "./factory.ts";
 import { createGateway } from "./gateway.ts";
@@ -209,5 +214,93 @@ describe("gateway + kênh Messenger", () => {
     );
     expect(res.status).toBe(401);
     expect(history).toHaveLength(0);
+  });
+});
+
+/** Echo: page gửi cho khách → sender là page, recipient là khách. */
+function echo(message: Record<string, unknown>) {
+  return {
+    sender: { id: PAGE_ID },
+    recipient: { id: PSID },
+    timestamp: 1700000000000,
+    message: { is_echo: true, ...message },
+  };
+}
+
+describe("parseMessengerHumanReplies", () => {
+  test("echo không mang dấu agent → người gõ từ inbox page", () => {
+    const out = parseMessengerHumanReplies("meta", PAGE_ID, webhook(echo({ mid: "e1", text: "chị ơi em gọi lại nhé" })));
+    expect(out).toEqual([{ channel: "meta", threadId: PSID }]);
+  });
+
+  test("echo mang dấu agent → bỏ", () => {
+    const out = parseMessengerHumanReplies(
+      "meta",
+      PAGE_ID,
+      webhook(echo({ mid: "e2", text: "dạ", metadata: AGENT_MESSAGE_METADATA })),
+    );
+    expect(out).toEqual([]);
+  });
+
+  test("tin khách thường / echo page khác → bỏ", () => {
+    const customer = event({ message: { mid: "m1", text: "a" } });
+    const otherPage = { ...echo({ mid: "e3", text: "a" }), sender: { id: "PAGE-KHAC" } };
+    expect(parseMessengerHumanReplies("meta", PAGE_ID, webhook(customer, otherPage))).toEqual([]);
+  });
+});
+
+describe("gateway + Messenger: người tiếp quản → tắt thread", () => {
+  class FakeThreadSettings {
+    readonly muted = new Set<string>();
+    isReplyEnabled(channel: string, threadId: string): Promise<boolean> {
+      return Promise.resolve(!this.muted.has(`${channel}:${threadId}`));
+    }
+    setReplyEnabled(channel: string, threadId: string, enabled: boolean): Promise<void> {
+      const key = `${channel}:${threadId}`;
+      if (enabled) this.muted.delete(key);
+      else this.muted.add(key);
+      return Promise.resolve();
+    }
+  }
+
+  function historyEntry(role: HistoryEntry["role"]): HistoryEntry {
+    return { conversationId: PSID, msgId: `h-${role}`, senderId: PSID, text: "a", isGroup: false, role, ts: 1 };
+  }
+
+  function setup(past: readonly HistoryEntry[]) {
+    const settings = new FakeThreadSettings();
+    const deps: IngestDeps = {
+      broker: { publish: () => Promise.resolve() },
+      history: { append: () => Promise.resolve() },
+      dedupe: { firstSee: () => Promise.resolve(true), release: () => Promise.resolve() },
+      settings,
+      historyLookup: { recent: () => Promise.resolve([...past]) },
+    };
+    const gateway = createGateway(new ChannelFactory().register(ingestor), deps);
+    return { gateway, settings };
+  }
+
+  function post(...messaging: unknown[]) {
+    const raw = JSON.stringify(webhook(...messaging));
+    return new Request("http://x/webhook/meta", { method: "POST", body: raw, headers: signedHeaders(raw) });
+  }
+
+  test("agent đã trả lời, nhân viên nhắn → thread tắt", async () => {
+    const { gateway, settings } = setup([historyEntry("user"), historyEntry("agent")]);
+    const res = await gateway.handle(post(echo({ mid: "e1", text: "em gọi chị nhé" })));
+    expect(res.status).toBe(200);
+    expect(settings.muted.has(`meta:${PSID}`)).toBe(true);
+  });
+
+  test("agent chưa trả lời (vd tin chào tự động của page) → giữ nguyên", async () => {
+    const { gateway, settings } = setup([historyEntry("user")]);
+    await gateway.handle(post(echo({ mid: "e1", text: "Cảm ơn bạn đã nhắn tin" })));
+    expect(settings.muted.size).toBe(0);
+  });
+
+  test("echo của chính agent → giữ nguyên", async () => {
+    const { gateway, settings } = setup([historyEntry("agent")]);
+    await gateway.handle(post(echo({ mid: "e1", text: "dạ", metadata: AGENT_MESSAGE_METADATA })));
+    expect(settings.muted.size).toBe(0);
   });
 });

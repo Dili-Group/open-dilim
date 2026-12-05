@@ -2,7 +2,7 @@
 // best-effort. fetch bị thay bằng stub — không chạm network.
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { MessengerBroadcaster } from "./messenger.ts";
+import { AGENT_MESSAGE_METADATA, MessengerBroadcaster } from "./messenger.ts";
 import { MessengerTypingSender } from "./messenger-typing.ts";
 import type { BroadcastTarget } from "./types.ts";
 
@@ -58,7 +58,7 @@ describe("MessengerBroadcaster", () => {
     expect(calls[0]?.body).toEqual({
       recipient: { id: "PSID1" },
       messaging_type: "RESPONSE",
-      message: { text: "dạ em chào anh" },
+      message: { text: "dạ em chào anh", metadata: AGENT_MESSAGE_METADATA },
     });
   });
 
@@ -85,9 +85,16 @@ describe("MessengerBroadcaster", () => {
       {
         recipient: { id: "PSID1" },
         messaging_type: "RESPONSE",
-        message: { attachment: { type: "image", payload: { url: "https://cdn/qr.png", is_reusable: false } } },
+        message: {
+          attachment: { type: "image", payload: { url: "https://cdn/qr.png", is_reusable: false } },
+          metadata: AGENT_MESSAGE_METADATA,
+        },
       },
-      { recipient: { id: "PSID1" }, messaging_type: "RESPONSE", message: { text: "QR chuyển khoản" } },
+      {
+        recipient: { id: "PSID1" },
+        messaging_type: "RESPONSE",
+        message: { text: "QR chuyển khoản", metadata: AGENT_MESSAGE_METADATA },
+      },
     ]);
   });
 
@@ -98,7 +105,7 @@ describe("MessengerBroadcaster", () => {
     expect(calls[1]?.body).toEqual({
       recipient: { id: "PSID1" },
       messaging_type: "RESPONSE",
-      message: { text: "https://cdn/qr.png" },
+      message: { text: "https://cdn/qr.png", metadata: AGENT_MESSAGE_METADATA },
     });
   });
 });

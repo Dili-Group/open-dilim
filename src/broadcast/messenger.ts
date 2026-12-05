@@ -11,6 +11,11 @@
 import type { Broadcaster, BroadcastTarget, OutboundMedia } from "./types.ts";
 
 const SEND_URL = "https://graph.facebook.com/v26.0/me/messages";
+/**
+ * Dấu gắn vào MỌI tin agent gửi (`message.metadata`). Meta trả nguyên chuỗi này trong echo, nên
+ * ingest phân biệt được echo của agent với tin nhân viên gõ từ inbox page (echo không có dấu).
+ */
+export const AGENT_MESSAGE_METADATA = "dilim-agent";
 /** Gửi tin gọi ra Meta → cho rộng, nhưng vẫn có trần để lượt hỏng không giữ slot. */
 const TIMEOUT_MS = 15_000;
 const MAX_ERROR_BODY = 300;
@@ -50,7 +55,7 @@ export class MessengerBroadcaster implements Broadcaster {
     await callSendApi(this.pageAccessToken, {
       recipient: { id: target.conversationId },
       messaging_type: "RESPONSE",
-      message,
+      message: { ...message, metadata: AGENT_MESSAGE_METADATA },
     });
   }
 }

@@ -8,14 +8,17 @@
 //   event postback : { sender, recipient, timestamp, postback:{ mid, title, payload } }
 //   Còn lại (delivery, read, reaction, optin…) không mang tin → rơi.
 //
-// `is_echo` = tin PAGE gửi đi vọng lại webhook (sender là page) → rơi, nếu không agent tự trả lời
-// chính mình. Messenger chỉ có chat 1-1 với page: isGroup=false, addressedToAgent=true.
+// `is_echo` = tin PAGE gửi đi vọng lại webhook (sender là page, recipient là khách) → không bao giờ
+// thành tin cho agent, nếu không agent tự trả lời chính mình. Echo KHÔNG mang dấu agent
+// (`metadata`, xem broadcast/messenger.ts) = nhân viên gõ từ inbox page → `parseHumanReplies`.
+// Messenger chỉ có chat 1-1 với page: isGroup=false, addressedToAgent=true.
 //
 // Chữ ký: header `X-Hub-Signature-256: sha256=<hex HMAC-SHA256(rawBody, appSecret)>`.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { MessengerChannelConfig } from "../../config.ts";
-import type { Ingestor, ParsedMessage } from "../ingestor.ts";
+import { AGENT_MESSAGE_METADATA } from "../../broadcast/messenger.ts";
+import type { HumanReply, Ingestor, ParsedMessage } from "../ingestor.ts";
 import { isDocAttachment, isRecord, readHttpUrl, readString, readTs } from "./payload.ts";
 
 const PAGE_OBJECT = "page";
@@ -24,6 +27,8 @@ const SIGNATURE_PREFIX = "sha256=";
 const HANDSHAKE_MODE = "subscribe";
 
 export class MessengerIngestor implements Ingestor {
+  readonly supportsThreadSettings = true as const;
+
   constructor(
     readonly channel: string,
     private readonly config: MessengerChannelConfig,
@@ -41,6 +46,10 @@ export class MessengerIngestor implements Ingestor {
 
   parse(payload: unknown): ParsedMessage[] {
     return parseMessengerPayload(this.channel, this.config.agentUid, payload);
+  }
+
+  parseHumanReplies(payload: unknown): HumanReply[] {
+    return parseMessengerHumanReplies(this.channel, this.config.agentUid, payload);
   }
 
   /** Meta gửi GET `hub.mode=subscribe&hub.verify_token=…&hub.challenge=…` lúc đăng ký webhook. */
@@ -61,18 +70,46 @@ export function parseMessengerPayload(
   pageId: string,
   payload: unknown,
 ): ParsedMessage[] {
-  if (!isRecord(payload) || payload.object !== PAGE_OBJECT) return [];
-  if (!Array.isArray(payload.entry)) return [];
-
   const out: ParsedMessage[] = [];
-  for (const entry of payload.entry) {
-    if (!isRecord(entry) || !Array.isArray(entry.messaging)) continue;
-    for (const event of entry.messaging) {
-      const msg = parseEvent(channel, pageId, event);
-      if (msg !== null) out.push(msg);
-    }
+  for (const event of messagingEvents(payload)) {
+    const msg = parseEvent(channel, pageId, event);
+    if (msg !== null) out.push(msg);
   }
   return out;
+}
+
+/**
+ * Echo tin page gửi cho khách mà KHÔNG mang dấu agent → người gõ từ inbox page. Echo của agent
+ * mang dấu → bỏ. Thread = PSID khách (`recipient` của echo), khớp `conversationId` lúc khách nhắn.
+ */
+export function parseMessengerHumanReplies(
+  channel: string,
+  pageId: string,
+  payload: unknown,
+): HumanReply[] {
+  const out: HumanReply[] = [];
+  for (const event of messagingEvents(payload)) {
+    if (!isRecord(event) || !isRecord(event.sender) || !isRecord(event.recipient)) continue;
+    if (readString(event.sender.id) !== pageId) continue;
+    const threadId = readString(event.recipient.id);
+    const message = event.message;
+    if (threadId === null || !isRecord(message) || message.is_echo !== true) continue;
+    if (message.metadata === AGENT_MESSAGE_METADATA) continue;
+    out.push({ channel, threadId });
+  }
+  return out;
+}
+
+/** 1 webhook gói nhiều entry, mỗi entry nhiều event → phẳng. Shape lạ → []. */
+function messagingEvents(payload: unknown): unknown[] {
+  if (!isRecord(payload) || payload.object !== PAGE_OBJECT) return [];
+  if (!Array.isArray(payload.entry)) return [];
+  const events: unknown[] = [];
+  for (const entry of payload.entry) {
+    if (!isRecord(entry) || !Array.isArray(entry.messaging)) continue;
+    events.push(...entry.messaging);
+  }
+  return events;
 }
 
 function parseEvent(channel: string, pageId: string, event: unknown): ParsedMessage | null {

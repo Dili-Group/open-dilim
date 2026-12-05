@@ -16,6 +16,14 @@ export interface HistoryStore {
 }
 
 /**
+ * Đọc lại history phòng. Ingest chỉ dùng để biết agent đã trả lời thread chưa (lượt `role:"agent"`)
+ * trước khi coi tin người gửi từ tài khoản kênh là tiếp quản. Cùng instance với `HistoryStore`.
+ */
+export interface HistoryLookup {
+  recent(conversationId: string, limit: number): Promise<HistoryEntry[]>;
+}
+
+/**
  * Raw log bền cho knowledge base — MỌI tin qua ingest vào Postgres, append-only. Khác
  * `HistoryStore` (Redis, cắt 40 entry + TTL 7 ngày, phục vụ cửa sổ agent đọc): tầng này giữ
  * nguyên vẹn để cuối ngày digest + chưng cất. Nhận nguyên Envelope: log là bản chụp cái ingest
@@ -105,6 +113,11 @@ export interface IngestDeps {
   readonly proactive?: ProactivePort;
   /** undefined = không có setting theo thread: mọi thread trả lời như cũ. */
   readonly settings?: ThreadSettings;
+  /**
+   * undefined = không tự tắt thread khi người tiếp quản (cần cả `settings`). Không chặn boot:
+   * thiếu cổng này agent vẫn trả lời, chỉ có thể nói chen với nhân viên.
+   */
+  readonly historyLookup?: HistoryLookup;
   /**
    * Bearer token cho `POST /webhook/:channel/setting`. undefined = endpoint đóng (404) — mặc định
    * đóng để quên cấu hình không biến thành endpoint mở.

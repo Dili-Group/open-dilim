@@ -423,6 +423,7 @@ export async function bootstrap(): Promise<Services> {
     messageLog,
     proactive,
     settings: buildThreadSettings(),
+    historyLookup: history,
     settingsToken: config.settingsToken,
   };
 
