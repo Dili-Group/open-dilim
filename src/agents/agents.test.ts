@@ -12,6 +12,7 @@ import {
 } from "../llm/types.ts";
 import type { Identity } from "../flash-command/types.ts";
 import type { HistoryEntry } from "../types/index.ts";
+import type { McpPort } from "../mcp/types.ts";
 import { SkillRegistry } from "../skills/registry.ts";
 import { COMMON_TOOLS, buildToolRegistry } from "../tools/index.ts";
 import type { ToolContext } from "../tools/types.ts";
@@ -21,6 +22,7 @@ import { runAgentLoop } from "./runtime/loop.ts";
 import { buildAgentRegistry } from "./registry.ts";
 import { customerProfile } from "./roots/customer.ts";
 import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
+import { tuVanSanPhamSub } from "./roots/sale-facebook/subs/tu-van-san-pham.ts";
 import { buildRootAgent } from "./runtime/build-agent.ts";
 import { resolveAgentType } from "./router.ts";
 import { matchesTemplate, xacNhanRoom } from "./dedicated-rooms.ts";
@@ -425,15 +427,37 @@ describe("agent customer (Official Account)", () => {
     // Khách Messenger xưng "mình" → agent từng đáp "Chào bạn, mình đây"; gọi "e" → agent tự chọn "chị".
     expect(system).toContain('KHÔNG BAO GIỜ dùng cặp "bạn/mình"');
     expect(system).toContain("tự chọn \"chị\" hay \"anh\" là đoán giới tính");
-    // Agent chỉ hiểu vấn đề + xin số; tư vấn/chốt là việc người gọi lại.
-    expect(system).toContain("Bạn chỉ có HAI việc");
+    // Hiểu → tư vấn một nhịp → xin số; tư vấn sâu/chốt là việc người gọi lại. Đoạn chat thật
+    // (05/12/2026): khách kể "ngủ nhiều vẫn mệt" → agent xin số ngay, không nêu dòng hỗ trợ nào.
+    expect(system).toContain("Nhịp của bạn có BA bước");
+    expect(system).toContain("KHÔNG xin số khi");
     // Đoạn chat thật: "giảm trí nhớ" → "chưa có sản phẩm phù hợp, đi khám" → khách đi, không để số.
     expect(system).toContain("Vấn đề không khớp sản phẩm nào KHÔNG phải lý do dừng");
   });
 
-  test("sale-facebook: không có tool báo giá — người gọi lại mới báo giá", () => {
-    const names = saleFacebookProfile.tools.map((factory) => factory(toolCtx()).name);
-    expect(names).not.toContain("tra_gia_le");
+  test("sale-facebook: chỉ có giá lẻ niêm yết, không có tool ra giá combo/ưu đãi", () => {
+    for (const tools of [saleFacebookProfile.tools, tuVanSanPhamSub.tools]) {
+      const names = tools.map((factory) => factory(toolCtx()).name);
+      expect(names).not.toContain("tra_gia_le");
+      expect(names).toContain("xem_gia_niem_yet");
+    }
+  });
+
+  test("sale-facebook: root (nêu dòng hỗ trợ theo ngách) và sub tư vấn sản phẩm tìm + gửi được ảnh", () => {
+    const rootNames = saleFacebookProfile.tools.map((factory) => factory(toolCtx()).name);
+    const subNames = tuVanSanPhamSub.tools.map((factory) => factory(toolCtx()).name);
+    expect(rootNames).toContain("gui_anh");
+    expect(subNames).toContain("gui_anh");
+    expect(saleFacebookProfile.mcpServers).toEqual(["drive"]);
+    expect(tuVanSanPhamSub.mcpServers).toEqual(["drive"]);
+    expect(tuVanSanPhamSub.prompt).toContain("`gui_anh`");
+  });
+
+  test("sale-facebook: khiếu nại KHÔNG có Drive hay gửi ảnh — Drive không thừa kế từ root", () => {
+    const khieuNai = saleFacebookProfile.subAgents?.find((sub) => sub.name === "khieu-nai");
+    expect(khieuNai).toBeDefined();
+    expect(khieuNai?.mcpServers ?? []).toEqual([]);
+    expect(khieuNai?.tools.map((factory) => factory(toolCtx()).name)).not.toContain("gui_anh");
   });
 });
 
@@ -572,6 +596,25 @@ describe("orchestrator (sub-agent)", () => {
       history: HISTORY,
     });
     expect(systemText(provider.seen[1])).toContain("PROMPT_ROOT");
+  });
+
+  test("tool MCP khai ở sub chỉ sub đó cầm — root không thừa hưởng", async () => {
+    const drive: McpPort = {
+      tools: (server) =>
+        server === "drive"
+          ? [{ server: "drive", name: "search", description: "tìm", inputSchema: { type: "object" } }]
+          : [],
+      call: () => Promise.resolve({ text: "", isError: false }),
+    };
+    const profile: RootAgentProfile = { ...ROOT_WITH_SUB, subAgents: [{ ...SUB, mcpServers: ["drive"] }] };
+
+    const toSub = new ScriptedProvider([routeTo("bao_cao"), FINAL_TURN]);
+    await buildRootAgent(profile, { ...agentDeps(toSub), mcp: drive }).run({ identity: GUEST, history: HISTORY });
+    expect(toSub.seen[1]?.tools.map((t) => t.name)).toEqual([SUB_TOOL_NAME, "mcp__drive__search"]);
+
+    const toRoot = new ScriptedProvider([routeTo("none"), FINAL_TURN]);
+    await buildRootAgent(profile, { ...agentDeps(toRoot), mcp: drive }).run({ identity: GUEST, history: HISTORY });
+    expect(toRoot.seen[1]?.tools.map((t) => t.name)).not.toContain("mcp__drive__search");
   });
 
   test("root không khai sub → KHÔNG tốn lượt LLM định tuyến nào", async () => {

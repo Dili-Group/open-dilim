@@ -32,6 +32,8 @@ import { buildValidateOrdersTool } from "./impl/internal/validate-orders.ts";
 import { buildPoscakeRegisterTool } from "./impl/dealer/poscake.ts";
 import { buildImageReadTool } from "./impl/vision/xem-anh.ts";
 import { buildDocReadTool } from "./impl/doc/doc-file.ts";
+import { buildSendImageTool } from "./impl/media/gui-anh.ts";
+import { buildListedPriceTool } from "./impl/xem-gia-niem-yet.ts";
 import { buildCustomerLeadTool } from "./impl/ghi-nhan-khach.ts";
 import { buildRetailQuoteTool } from "./impl/tra-gia-le.ts";
 import { buildRegisterConfirmTool } from "./impl/xacnhan/ghi-dang-ky.ts";
@@ -73,6 +75,13 @@ export const CUSTOMER_LEAD_TOOLS: readonly ToolFactory[] = [
 export const RETAIL_PRICING_TOOLS: readonly ToolFactory[] = [
   (ctx: ToolContext): Tool => buildRetailQuoteTool(ctx),
 ];
+
+/**
+ * Giá LẺ NIÊM YẾT một đơn vị, cho trang Facebook: khách nhất quyết hỏi giá thì được biết giá lẻ,
+ * còn combo/ưu đãi để bạn tư vấn báo khi gọi. Không phải RETAIL_PRICING_TOOLS — tool đó ra cả
+ * giá chương trình.
+ */
+export const LISTED_PRICE_TOOLS: readonly ToolFactory[] = [(): Tool => buildListedPriceTool()];
 
 /**
  * Tool SỔ XÁC NHẬN ĐƠN — chỉ agent của nhóm BS Sơn được khai (agents/roots/xac-nhan.ts). CHỈ GHI
@@ -245,6 +254,15 @@ export const VISION_TOOLS: readonly ToolFactory[] = [
  */
 export const DOC_TOOLS: readonly ToolFactory[] = [
   (ctx: ToolContext): Tool => buildDocReadTool(ctx),
+];
+
+/**
+ * Tool GỬI ẢNH vào chính cuộc trò chuyện (ảnh sản phẩm từ Drive). Người nhận do worker bind, nên
+ * khai cho agent nào cũng không mở thêm dữ liệu của ai — nhưng chỉ khai cho agent CÓ nguồn ảnh
+ * thật (tool tìm Drive qua MCP, hoặc link trong skill): không có nguồn, model sẽ tự bịa mã file.
+ */
+export const MEDIA_TOOLS: readonly ToolFactory[] = [
+  (ctx: ToolContext): Tool => buildSendImageTool(ctx),
 ];
 
 /**

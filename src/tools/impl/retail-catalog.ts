@@ -97,6 +97,11 @@ export function quoteAtRetailPrice(lines: readonly RetailCartLine[]): RetailQuot
   return { optimal: total, retailTotal: total, savings: 0, campaigns: [] };
 }
 
+/** Giá lẻ niêm yết một đơn vị; undefined khi SKU chưa có trong bảng giá. */
+export function listedRetailPrice(sku: string): number | undefined {
+  return RETAIL_PRICE_BY_SKU[sku];
+}
+
 /** Khớp đúng mã (không phân biệt hoa thường) — mã trong danh mục khỏi phải qua ô tìm kiếm. */
 export function findCatalogProduct(query: string): RetailProduct | undefined {
   const wanted = query.trim().toUpperCase();

@@ -7,6 +7,7 @@ import {
   NO_CASUAL_CLOSING,
   NO_CONTRADICT_CONSULTANT,
   NO_DOCTOR_MENTION,
+  NO_IMAGE_NARRATION,
   NO_MEDICAL_ADVICE,
   NO_PHU_TRACH,
   NO_STOP_ADVICE,
@@ -261,5 +262,44 @@ describe("khai checks trên root", () => {
   test("hai kênh khách lẻ kiểm chữ 'phụ trách'", () => {
     expect(customerProfile.replyChecks).toContain(NO_PHU_TRACH);
     expect(saleFacebookProfile.replyChecks).toContain(NO_PHU_TRACH);
+  });
+});
+
+describe("NO_IMAGE_NARRATION", () => {
+  test("câu lọt ra Messenger thật → bắt", () => {
+    expect(
+      NO_IMAGE_NARRATION.check("Bên DiLiM có Rich Coenzyme Q10, hỗ trợ chống oxy hóa, giảm mệt mỏi. Em gửi anh ảnh hộp để anh xem ạ."),
+    ).toBeDefined();
+  });
+
+  test("biến thể: anh/chị, đã gửi, xin gửi, hình, ảnh bên trên, ghi chú history, NFD → bắt", () => {
+    for (const reply of [
+      "Dạ em gửi anh/chị ảnh hai dòng này ạ.",
+      "Em đã gửi ảnh rồi ạ.",
+      "Con xin gửi cô hình hộp ạ.",
+      "Anh xem ảnh bên trên giúp em ạ.",
+      "[đã gửi 1 ảnh vào khung chat] Dạ anh bị bao lâu rồi ạ?",
+      "em gửi anh ảnh lọ ạ".normalize("NFD"),
+    ]) {
+      expect(NO_IMAGE_NARRATION.check(reply)).toBeDefined();
+    }
+  });
+
+  test("câu không nói chuyện agent gửi ảnh → đạt", () => {
+    for (const reply of [
+      "Bên DiLiM có Rich Coenzyme Q10, hỗ trợ chống oxy hóa, giảm mệt mỏi ạ. Tình trạng này anh bị bao lâu rồi ạ?",
+      "Dạ em nhận được ảnh anh gửi rồi ạ.",
+      "Anh gửi em ảnh hộp anh đang dùng nhé.",
+      "Em gửi số cho bạn trợ lý gọi lại anh ạ.",
+      "Dạ hình như anh bị mệt lâu rồi ạ?",
+    ]) {
+      expect(NO_IMAGE_NARRATION.check(reply)).toBeUndefined();
+    }
+  });
+
+  test("gui_anh hỏng, gửi link ảnh bằng chữ → không bắt", () => {
+    expect(
+      NO_IMAGE_NARRATION.check("Dạ em gửi anh ảnh hộp ở link này ạ: https://drive.google.com/file/d/abc/view"),
+    ).toBeUndefined();
   });
 });

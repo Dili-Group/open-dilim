@@ -17,6 +17,7 @@ import { customerSupportSpec } from "../../state/specs.ts";
 import { COMMON_TOOLS, DOC_TOOLS, VISION_TOOLS } from "../../tools/index.ts";
 import type { HistoryEntry } from "../../types/index.ts";
 import { saleFacebookProfile } from "../roots/sale-facebook/index.ts";
+import { SALE_FACEBOOK_TOOLS } from "../roots/sale-facebook/tools.ts";
 import { SALE_FACEBOOK_PROMPT } from "../prompts.ts";
 import type { RootAgentProfile, SubAgent, SubRoutingSpec } from "../types.ts";
 import { buildRootAgent } from "./build-agent.ts";
@@ -220,8 +221,8 @@ describe("buildRootAgent + subRouting", () => {
 describe("sale-facebook: khai báo định tuyến", () => {
   const subs = saleFacebookProfile.subAgents ?? [];
 
-  test("ba sub: xã giao, ngoài phạm vi, khiếu nại — khai thác ở root", () => {
-    expect(subs.map((sub) => sub.name)).toEqual(["chao-hoi", "ngoai-pham-vi", "khieu-nai"]);
+  test("bốn sub: xã giao, ngoài phạm vi, khiếu nại, tư vấn sản phẩm — khai thác ở root", () => {
+    expect(subs.map((sub) => sub.name)).toEqual(["chao-hoi", "ngoai-pham-vi", "khieu-nai", "tu-van-san-pham"]);
     expect(saleFacebookProfile.subRouting?.rootRoute.name).toBe("khai-thac");
   });
 
@@ -232,10 +233,12 @@ describe("sale-facebook: khai báo định tuyến", () => {
     }
   });
 
-  test("sub cầm đúng bộ tool của root — tin kèm ảnh lỡ vào sub nào cũng xem được ảnh", () => {
+  test("sub cầm trọn bộ xem ảnh/đọc file của root — tin kèm ảnh lỡ vào sub nào cũng xem được ảnh", () => {
+    // Sub được THÊM tool riêng phía sau (vd `gui_anh`), không được bớt bộ đọc thứ khách gửi.
     for (const sub of subs.filter((candidate) => candidate.name !== "khieu-nai")) {
-      expect(sub.tools).toEqual(saleFacebookProfile.tools);
+      expect(sub.tools.slice(0, SALE_FACEBOOK_TOOLS.length)).toEqual([...SALE_FACEBOOK_TOOLS]);
     }
+    expect(saleFacebookProfile.tools.slice(0, SALE_FACEBOOK_TOOLS.length)).toEqual([...SALE_FACEBOOK_TOOLS]);
   });
 
   test("khieu-nai KHÔNG cầm tool xem ảnh/đọc file — bot không thẩm định sự cố", () => {

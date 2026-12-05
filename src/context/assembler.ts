@@ -152,7 +152,7 @@ function toMessages(
     if (entry?.role === "agent") {
       return {
         role: "assistant" as const,
-        content: [{ type: "text" as const, text: entry.text ?? "" }],
+        content: [{ type: "text" as const, text: `${entry.text ?? ""}${sentMediaNote(entry)}` }],
       };
     }
     const speaker = speakers?.get(entry?.senderId ?? "");
@@ -220,6 +220,18 @@ function fileNote(entry: HistoryEntry | undefined): string {
   if (entry?.fileUrl === undefined) return "";
   const name = entry.fileName === undefined ? "" : ` "${entry.fileName}"`;
   return ` [file đính kèm${name}, chưa đọc nội dung — url: ${entry.fileUrl}]`;
+}
+
+/**
+ * Lượt phía page có ảnh/file (agent gọi `gui_anh`, hoặc nhân viên gửi ảnh): chữ không nhắc chuyện
+ * gửi, nên ghi chú này là chỗ duy nhất model biết khách ĐÃ thấy ảnh — khỏi gửi lại. Không kèm url:
+ * nằm trong lượt assistant, url ở đây dễ bị model chép ra câu trả lời.
+ */
+function sentMediaNote(entry: HistoryEntry): string {
+  const kind = entry.imageUrl !== undefined ? "ảnh" : entry.fileUrl !== undefined ? "file" : undefined;
+  if (kind === undefined) return "";
+  const note = `[đã gửi 1 ${kind} vào khung chat]`;
+  return (entry.text ?? "") === "" ? note : ` ${note}`;
 }
 
 /**

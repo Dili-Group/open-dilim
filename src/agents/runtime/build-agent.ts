@@ -16,7 +16,7 @@ import { chooseSubAgentByJudge } from "./judge-router.ts";
 import { chooseSubAgent } from "./sub-router.ts";
 import { runAgentLoop } from "./loop.ts";
 import { isUnclearOpening } from "./unclear-opening.ts";
-import type { AgentDeps, AgentRunInput, RootAgent, RootAgentProfile } from "../types.ts";
+import type { AgentDeps, AgentRunInput, RootAgent, RootAgentProfile, SubAgent } from "../types.ts";
 
 class ProfileRootAgent implements RootAgent {
   readonly agentType: string;
@@ -27,6 +27,8 @@ class ProfileRootAgent implements RootAgent {
    * sách tool render TRƯỚC system prompt, đổi thứ tự/nội dung giữa hai lượt là hỏng prefix cache.
    */
   private readonly mcpTools: readonly ToolFactory[];
+  /** Như `mcpTools`, theo tên sub — sub khai server MCP riêng, không thừa kế của root. */
+  private readonly subMcpTools: ReadonlyMap<string, readonly ToolFactory[]>;
 
   constructor(
     private readonly profile: RootAgentProfile,
@@ -35,8 +37,14 @@ class ProfileRootAgent implements RootAgent {
     this.agentType = profile.agentType;
     this.directOnly = profile.directOnly;
     this.memorySpec = profile.memorySpec;
-    this.mcpTools =
-      deps.mcp === undefined ? [] : mcpToolFactories(deps.mcp, profile.mcpServers ?? []);
+    const mcp = deps.mcp;
+    this.mcpTools = mcp === undefined ? [] : mcpToolFactories(mcp, profile.mcpServers ?? []);
+    this.subMcpTools = new Map(
+      (profile.subAgents ?? []).map((sub) => [
+        sub.name,
+        mcp === undefined ? [] : mcpToolFactories(mcp, sub.mcpServers ?? []),
+      ]),
+    );
   }
 
   async run(input: AgentRunInput): Promise<AgentResult> {
@@ -83,7 +91,7 @@ class ProfileRootAgent implements RootAgent {
         messages: context.messages,
         // Tool ngoài đứng SAU tool nghiệp vụ, thứ tự cố định — vừa giữ prefix cache, vừa cho model
         // thấy tool nhà trước tool ngoài khi hai bên cùng làm được một việc.
-        registry: buildToolRegistry([...handler.tools, ...this.mcpTools], {
+        registry: buildToolRegistry([...handler.tools, ...this.mcpToolsOf(handler)], {
           skills: this.deps.skills,
           agentType: this.agentType,
           identity: input.identity,
@@ -103,6 +111,7 @@ class ProfileRootAgent implements RootAgent {
           orderConfirm: this.deps.orderConfirm,
           retailPricing: this.deps.retailPricing,
           inventoryCount: this.deps.inventoryCount,
+          sendMedia: input.onSendMedia,
         }),
         maxTokens: this.deps.config.maxTokens,
         effort: this.deps.config.effort,
@@ -125,10 +134,14 @@ class ProfileRootAgent implements RootAgent {
     }
   }
 
+  /** Tool MCP của người cầm lượt: root dùng của root, sub dùng của chính sub. */
+  private mcpToolsOf(handler: RootAgentProfile | SubAgent): readonly ToolFactory[] {
+    if (!("name" in handler)) return this.mcpTools;
+    return this.subMcpTools.get(handler.name) ?? [];
+  }
+
   /** Ai cầm lượt này: một sub-agent, hay chính root. Quyết định prompt + bộ tool của cả lượt. */
-  private async pickHandler(
-    input: AgentRunInput,
-  ): Promise<{ prompt: string; tools: readonly ToolFactory[] }> {
+  private async pickHandler(input: AgentRunInput): Promise<RootAgentProfile | SubAgent> {
     const subAgents = this.profile.subAgents ?? [];
     if (subAgents.length === 0) return this.profile;
 

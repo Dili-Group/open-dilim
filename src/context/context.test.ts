@@ -407,6 +407,22 @@ describe("assembleTurnContext — messages", () => {
     expect(texts.slice(0, 2)).toEqual(["đáp 1", "đáp 2"]);
   });
 
+  test("lượt agent có ảnh (gui_anh / nhân viên gửi) → ghi chú đã gửi, KHÔNG kèm url", async () => {
+    const url = "https://drive.usercontent.google.com/download?id=abc&export=view";
+    const ctx = await assembleTurnContext(sources(), {
+      history: [
+        entry({ msgId: "m1", text: "ngủ nhiều vẫn mệt" }),
+        entry({ msgId: "m1#media1", role: "agent", text: "", imageUrl: url }),
+        entry({ msgId: "m1#agent", role: "agent", text: "Bên DiLiM có Rich Coenzyme Q10 ạ." }),
+        entry({ msgId: "m2", text: "giá sao em" }),
+      ],
+    });
+    const texts = ctx.messages.map((m) => (m.content[0] as { text: string }).text);
+    expect(texts[1]).toBe("[đã gửi 1 ảnh vào khung chat]");
+    expect(texts[2]).toBe("Bên DiLiM có Rich Coenzyme Q10 ạ.");
+    expect(texts.join("\n")).not.toContain(url);
+  });
+
   test("history kết bằng user → giữ nguyên thứ tự", async () => {
     const ctx = await assembleTurnContext(sources(), {
       history: [

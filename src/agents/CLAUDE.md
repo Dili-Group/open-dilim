@@ -85,5 +85,5 @@ Hai bộ chọn sub:
   Jev hỏng → root trả lời. Đổi mô tả nhánh/ngưỡng/bản Jev → chạy lại eval của root đó trước.
 - `runtime/sub-router.ts` — còn lại: một lượt LLM trả tên hoặc `none`.
 
-Hiện tại chỉ `sale-facebook` có sub (`chao-hoi`, `ngoai-pham-vi`, `khieu-nai`; khai thác nhu cầu
-ở root). Đo: `bun run src/agents/roots/sale-facebook/route-eval.ts`.
+Hiện tại chỉ `sale-facebook` có sub (`chao-hoi`, `ngoai-pham-vi`, `khieu-nai`, `tu-van-san-pham`;
+khai thác nhu cầu ở root). Đo: `bun run src/agents/roots/sale-facebook/route-eval.ts`.

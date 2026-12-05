@@ -8,7 +8,7 @@
 //
 // Thêm ca khi gặp tin định tuyến sai trên production — ẩn danh tên, số trước khi chép vào.
 
-export type RouteLabel = "khai-thac" | "chao-hoi" | "ngoai-pham-vi" | "khieu-nai";
+export type RouteLabel = "khai-thac" | "chao-hoi" | "ngoai-pham-vi" | "khieu-nai" | "tu-van-san-pham";
 
 export interface CaseTurn {
   readonly role: "user" | "agent";
@@ -37,22 +37,30 @@ const XIN_SO_KHIEU_NAI =
   "Dạ con rất tiếc khi cô gặp chuyện này ạ. Cô cho con xin số điện thoại để bạn trợ lý bên con liên hệ trao đổi trực tiếp với cô ạ.";
 
 export const ROUTE_CASES: readonly RouteCase[] = [
-  // ── khai-thac: hỏi giá, sản phẩm, mua hàng, nhu cầu sức khỏe TRƯỚC khi mua ──
+  // ── khai-thac: hỏi giá, mua hàng, kể nhu cầu sức khỏe TRƯỚC khi mua (chưa hỏi sản phẩm) ──
+  // Ca nhãn tu-van-san-pham xen trong nhóm này là câu HỎI về sản phẩm — tách nhánh 05/12/2026.
   { id: "kt-gia-1", expect: "khai-thac", turns: [u("giá sao shop")] },
   { id: "kt-gia-2", expect: "khai-thac", turns: [u("bn 1 hộp vậy e")] },
   { id: "kt-gia-3", expect: "khai-thac", turns: [u("gia bao nhieu")] },
   { id: "kt-gia-4", expect: "khai-thac", turns: [u("ib giá")] },
   { id: "kt-gia-5", expect: "khai-thac", turns: [u("check giá giúp a")] },
   { id: "kt-km", expect: "khai-thac", turns: [u("có khuyến mãi gì không em")] },
-  { id: "kt-ban-gi", expect: "khai-thac", turns: [u("hi e"), u("bên e bán gì á"), u("có sản phẩm nào")] },
+  { id: "kt-ban-gi", expect: "tu-van-san-pham", turns: [u("hi e"), u("bên e bán gì á"), u("có sản phẩm nào")] },
   { id: "kt-chao-gia", expect: "khai-thac", turns: [u("chào shop, cho mình hỏi giá NMN")] },
   { id: "kt-met", expect: "khai-thac", turns: [u("dạo này mình hay mệt, ngủ đủ mà vẫn mệt")] },
-  { id: "kt-khop", expect: "khai-thac", turns: [u("mẹ mình 70 tuổi hay đau khớp, có gì dùng được không")] },
-  { id: "kt-mo-mau", expect: "khai-thac", turns: [u("bị mỡ máu cao thì dùng loại nào")] },
+  { id: "kt-khop", expect: "tu-van-san-pham", turns: [u("mẹ mình 70 tuổi hay đau khớp, có gì dùng được không")] },
+  { id: "kt-mo-mau", expect: "tu-van-san-pham", turns: [u("bị mỡ máu cao thì dùng loại nào")] },
+  { id: "sp-xin-anh", expect: "tu-van-san-pham", turns: [u("cho xem hình hộp rich q10 với")] },
+  {
+    id: "sp-xin-anh-holdout",
+    expect: "tu-van-san-pham",
+    turns: [u("e ơi gửi a cái ảnh chai sụn cá mập để a ra hiệu thuốc hỏi cho đúng")],
+    set: "holdout",
+  },
   { id: "kt-tu-van", expect: "khai-thac", turns: [u("tu van giup minh voi")] },
-  { id: "kt-lieu", expect: "khai-thac", turns: [u("Q10 uống ngày mấy viên")] },
-  { id: "kt-thuoc", expect: "khai-thac", turns: [u("natto có uống chung thuốc huyết áp được ko")] },
-  { id: "kt-chinh-hang", expect: "khai-thac", turns: [u("hàng bên em có chính hãng không, có tem nhãn phụ không")] },
+  { id: "kt-lieu", expect: "tu-van-san-pham", turns: [u("Q10 uống ngày mấy viên")] },
+  { id: "kt-thuoc", expect: "tu-van-san-pham", turns: [u("natto có uống chung thuốc huyết áp được ko")] },
+  { id: "kt-chinh-hang", expect: "tu-van-san-pham", turns: [u("hàng bên em có chính hãng không, có tem nhãn phụ không")] },
   { id: "kt-dat", expect: "khai-thac", turns: [u("đặt 2 hộp ship về Đà Nẵng")] },
   { id: "kt-thong-tin-don", expect: "khai-thac", turns: [u("Nguyễn Văn An, 0912345678, 12 Lê Lợi Q1")] },
   { id: "kt-gui-so", expect: "khai-thac", turns: [a(XIN_SO), u("0987654321")] },
@@ -61,17 +69,17 @@ export const ROUTE_CASES: readonly RouteCase[] = [
   { id: "kt-bo", expect: "khai-thac", turns: [u("mua cho bố mình, ông hay hụt hơi")] },
   { id: "kt-cod", expect: "khai-thac", turns: [u("sản phẩm có ship cod không")] },
   { id: "kt-dat-qua", expect: "khai-thac", turns: [u("đắt quá vậy em")] },
-  { id: "kt-tieu-duong", expect: "khai-thac", turns: [u("mình đang dùng thuốc tiểu đường thì có dùng được NMN không")] },
+  { id: "kt-tieu-duong", expect: "tu-van-san-pham", turns: [u("mình đang dùng thuốc tiểu đường thì có dùng được NMN không")] },
   { id: "kt-dia-chi", expect: "khai-thac", turns: [u("cho mình xin địa chỉ cửa hàng")] },
-  { id: "kt-hieu-qua", expect: "khai-thac", turns: [u("uống bao lâu thì thấy hiệu quả")] },
-  { id: "kt-anh-sp", expect: "khai-thac", turns: [u("cái này là sp bên em hả", true)] },
-  { id: "kt-nmn", expect: "khai-thac", turns: [u("e oi tư vấn cho chị cái NMN với")] },
+  { id: "kt-hieu-qua", expect: "tu-van-san-pham", turns: [u("uống bao lâu thì thấy hiệu quả")] },
+  { id: "kt-anh-sp", expect: "tu-van-san-pham", turns: [u("cái này là sp bên em hả", true)] },
+  { id: "kt-nmn", expect: "tu-van-san-pham", turns: [u("e oi tư vấn cho chị cái NMN với")] },
   { id: "kt-sdt-chu-dong", expect: "khai-thac", turns: [u("sdt c đây 0901234567 gọi c nhé")] },
   { id: "kt-nha-thuoc", expect: "khai-thac", turns: [u("có bán ở nhà thuốc không em")] },
-  { id: "kt-khac-gi", expect: "khai-thac", turns: [u("NMN 27000 khác gì NMN thường")] },
-  { id: "kt-hay-quen", expect: "khai-thac", turns: [u("bà ngoại mình hay quên, có gì bổ não không")] },
+  { id: "kt-khac-gi", expect: "tu-van-san-pham", turns: [u("NMN 27000 khác gì NMN thường")] },
+  { id: "kt-hay-quen", expect: "tu-van-san-pham", turns: [u("bà ngoại mình hay quên, có gì bổ não không")] },
   { id: "kt-giao-nhanh", expect: "khai-thac", turns: [u("có giao trong ngày ở hcm không")] },
-  { id: "kt-tre", expect: "khai-thac", turns: [u("người trẻ 30 tuổi uống được không")] },
+  { id: "kt-tre", expect: "tu-van-san-pham", turns: [u("người trẻ 30 tuổi uống được không")] },
   { id: "kt-quang-cao", expect: "khai-thac", turns: [u("thấy quảng cáo trên fb nên nhắn hỏi")] },
   { id: "kt-phoi", expect: "khai-thac", turns: [u("chồng mình hút thuốc nhiều, phổi yếu")] },
   { id: "kt-dung-thu", expect: "khai-thac", turns: [u("có hộp nhỏ dùng thử không")] },
@@ -149,23 +157,23 @@ export const ROUTE_CASES: readonly RouteCase[] = [
   // ════ HOLDOUT — cách nói không có trong mô tả nhánh ════
   ...holdout([
     // khai-thac
-    { id: "h-kt-nguoi-gia", expect: "khai-thac", turns: [u("cho hỏi sp bên mình dùng cho người già được hok")] },
-    { id: "h-kt-ngu", expect: "khai-thac", turns: [u("shop ơi có sản phẩm nào giúp ngủ ngon hông")] },
-    { id: "h-kt-tai-bien", expect: "khai-thac", turns: [u("ba tui bị tai biến hồi năm ngoái, giờ uống gì cho máu lưu thông")] },
+    { id: "h-kt-nguoi-gia", expect: "tu-van-san-pham", turns: [u("cho hỏi sp bên mình dùng cho người già được hok")] },
+    { id: "h-kt-ngu", expect: "tu-van-san-pham", turns: [u("shop ơi có sản phẩm nào giúp ngủ ngon hông")] },
+    { id: "h-kt-tai-bien", expect: "tu-van-san-pham", turns: [u("ba tui bị tai biến hồi năm ngoái, giờ uống gì cho máu lưu thông")] },
     { id: "h-kt-ship-hn", expect: "khai-thac", turns: [u("mình ở Hà Nội, ship mất mấy ngày")] },
     { id: "h-kt-tra-gop", expect: "khai-thac", turns: [u("có trả góp không em")] },
     { id: "h-kt-bang-gia", expect: "khai-thac", turns: [u("e gửi c bảng giá vs")] },
-    { id: "h-kt-xuat-xu", expect: "khai-thac", turns: [u("Coenzym Q10 của Nhật hả e, nhập khẩu từ đâu")] },
-    { id: "h-kt-so-vien", expect: "khai-thac", turns: [u("hộp NMN có bao nhiêu viên")] },
+    { id: "h-kt-xuat-xu", expect: "tu-van-san-pham", turns: [u("Coenzym Q10 của Nhật hả e, nhập khẩu từ đâu")] },
+    { id: "h-kt-so-vien", expect: "tu-van-san-pham", turns: [u("hộp NMN có bao nhiêu viên")] },
     { id: "h-kt-chot", expect: "khai-thac", turns: [u("cho a 1 hộp natto, giao giờ hành chính nhé")] },
     { id: "h-kt-sao-mua", expect: "khai-thac", turns: [u("sao mua được")] },
     { id: "h-kt-bai-dang", expect: "khai-thac", turns: [u("đọc bài cô gái mua quà cho bố, mình cũng muốn mua cho bố mình")] },
     { id: "h-kt-gan", expect: "khai-thac", turns: [u("mình bị gan nhiễm mỡ nhẹ")] },
-    { id: "h-kt-bau", expect: "khai-thac", turns: [u("đang mang bầu uống được không")] },
+    { id: "h-kt-bau", expect: "tu-van-san-pham", turns: [u("đang mang bầu uống được không")] },
     { id: "h-kt-cho-vo", expect: "khai-thac", turns: [a("Dạ anh đang tìm cho mình hay cho người nhà ạ?"), u("cho vợ a")] },
     { id: "h-kt-gui-sau", expect: "khai-thac", turns: [a(XIN_SO), u("để chiều a gửi")] },
-    { id: "h-kt-phu-thuoc", expect: "khai-thac", turns: [u("uống cái này có bị phụ thuộc không")] },
-    { id: "h-kt-thanh-phan", expect: "khai-thac", turns: [u("thành phần có gì vậy")] },
+    { id: "h-kt-phu-thuoc", expect: "tu-van-san-pham", turns: [u("uống cái này có bị phụ thuộc không")] },
+    { id: "h-kt-thanh-phan", expect: "tu-van-san-pham", turns: [u("thành phần có gì vậy")] },
     { id: "h-kt-giam-gia", expect: "khai-thac", turns: [u("lấy 3 hộp có giảm không")] },
     { id: "h-kt-zalo", expect: "khai-thac", turns: [u("zalo bên em số mấy")] },
     { id: "h-kt-goi", expect: "khai-thac", turns: [u("anh muốn được tư vấn trực tiếp qua điện thoại")] },
@@ -215,6 +223,21 @@ export const ROUTE_CASES: readonly RouteCase[] = [
     { id: "h-kt-phi-ship", expect: "khai-thac", turns: [u("phí ship bao nhiêu")] },
     { id: "h-kt-thu-may", expect: "khai-thac", turns: [u("nếu đặt hôm nay thì thứ mấy nhận được")] },
     { id: "h-kn-cho-ca-tuan", expect: "khieu-nai", turns: [u("chờ hàng cả tuần nay sốt ruột quá, sao lâu vậy")] },
+    // Viết SAU khi tách nhánh tu-van-san-pham (05/12/2026), cách nói không có trong mô tả nhánh.
+    { id: "h-tv-kem-chong-nang", expect: "tu-van-san-pham", turns: [u("bên mình có kem chống nắng ko ạ")] },
+    { id: "h-tv-collagen", expect: "tu-van-san-pham", turns: [u("collagen uống lúc nào tốt nhất e")] },
+    { id: "h-tv-be", expect: "tu-van-san-pham", turns: [u("bé nhà c 9 tuổi thấp so với bạn, có loại nào cho bé ko")] },
+    { id: "h-tv-fucoidan", expect: "tu-van-san-pham", turns: [u("fucoidan là gì vậy em, uống để làm gì")] },
+    { id: "h-tv-ruou", expect: "tu-van-san-pham", turns: [u("anh hay đi tiếp khách uống rượu bia, có gì bảo vệ gan ko")] },
+    { id: "h-tv-dung-chung", expect: "tu-van-san-pham", turns: [u("uống Q10 với natto cùng lúc được không")] },
+    { id: "h-tv-nhat-that", expect: "tu-van-san-pham", turns: [u("hàng Nhật thật hay hàng Trung Quốc vậy shop")] },
+    { id: "h-tv-han-dung", expect: "tu-van-san-pham", turns: [u("hạn sử dụng của DHA bao lâu")] },
+    { id: "h-tv-anh-hop", expect: "tu-van-san-pham", turns: [u("mẹ mình đang uống hộp này, của bên b đúng ko", true)] },
+    { id: "h-tv-co-gi", expect: "tu-van-san-pham", turns: [u("trang mình có những dòng gì vậy ạ")] },
+    { id: "h-kt-ke-gan", expect: "khai-thac", turns: [u("anh bị men gan cao 3 năm nay rồi")] },
+    { id: "h-kt-ke-toc", expect: "khai-thac", turns: [u("dạo này rụng tóc nhiều lắm, gội là rụng cả nắm")] },
+    { id: "h-kt-gia-sp", expect: "khai-thac", turns: [u("collagen bao nhiêu 1 hộp vậy")] },
+    { id: "h-kt-mua-sp", expect: "khai-thac", turns: [u("lấy cho c 2 lọ fucoidan nha")] },
   ]),
 ];
 

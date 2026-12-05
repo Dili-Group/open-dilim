@@ -15,6 +15,7 @@ import { HISTORY_BUFFER_TURNS, HISTORY_WINDOW_TURNS } from "../state/session.ts"
 import {
   capForChannel,
   type BroadcastTarget,
+  type OutboundMedia,
   type QuotedMessage,
   type TypingTarget,
 } from "../broadcast/index.ts";
@@ -227,6 +228,7 @@ export async function handleEnvelope(
     const pending = await readPendingNotices(ctx, envelope);
     const onStep = buildTypingPulse(ctx, envelope);
     const onAnnounce = buildAnnouncer(ctx, envelope);
+    const onSendMedia = buildMediaSender(ctx, envelope);
     const speakers = await resolveSpeakers(ctx, envelope, identity, history, hooked.profile);
     // Bốn lượt I/O trên còn chạy NỐI TIẾP (chủ phòng → bản tóm → việc treo → vai người nói). Con số
     // `ctx=` là cái để quyết có đáng gộp Promise.all hay không — đo trước, tối ưu sau.
@@ -246,6 +248,7 @@ export async function handleEnvelope(
       proactive: envelope.source === "proactive",
       onStep,
       onAnnounce,
+      onSendMedia,
       meter,
       signal,
     });
@@ -664,6 +667,57 @@ function buildAnnouncer(
     replyToSenderName: envelope.senderName,
   };
   return (text: string) => ctx.broadcaster.send(target, capForChannel(envelope.channel, text));
+}
+
+/**
+ * Gửi media (ảnh) giữa lượt bind sẵn target: tool chỉ đưa nội dung, không chọn được người nhận.
+ * Không quote tin gốc — khung trích chỉ hợp với tin chữ trả lời, gắn vào ảnh là thừa.
+ */
+function buildMediaSender(
+  ctx: WorkerContext,
+  envelope: Envelope,
+): (media: OutboundMedia) => Promise<void> {
+  const target: BroadcastTarget = {
+    channel: envelope.channel,
+    conversationId: envelope.conversationId,
+    isGroup: envelope.isGroup,
+    replyToSenderId: envelope.senderId,
+    replyToSenderName: envelope.senderName,
+  };
+  let sentCount = 0;
+  return async (media: OutboundMedia) => {
+    await ctx.broadcaster.sendMedia(target, media);
+    sentCount += 1;
+    await recordSentMedia(ctx, envelope, media, sentCount);
+  };
+}
+
+/**
+ * Media agent gửi KHÔNG được nhắc trong chữ trả lời (chủ chốt 05/12/2026: gửi ảnh là hành động,
+ * "em gửi anh ảnh hộp" là thừa) → chữ không còn là dấu vết. Ghi riêng một lượt agent mang ảnh,
+ * cùng shape với tin nhân viên gửi ảnh, để lượt sau biết đã gửi mà không gửi lại. Best-effort:
+ * ảnh đã tới tay khách, mất dòng history không đáng làm hỏng lượt.
+ */
+async function recordSentMedia(
+  ctx: WorkerContext,
+  envelope: Envelope,
+  media: OutboundMedia,
+  index: number,
+): Promise<void> {
+  try {
+    await ctx.historyWriter.append({
+      conversationId: envelope.conversationId,
+      msgId: `${envelope.msgId}#media${index}`,
+      senderId: AGENT_SENDER_ID,
+      text: "",
+      ...(media.type === "image" ? { imageUrl: media.url } : { fileUrl: media.url }),
+      isGroup: envelope.isGroup,
+      role: "agent",
+      ts: Date.now(),
+    });
+  } catch (err) {
+    console.error("[worker] lưu media đã gửi vào history lỗi:", err);
+  }
 }
 
 /**

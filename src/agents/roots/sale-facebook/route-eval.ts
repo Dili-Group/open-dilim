@@ -23,7 +23,7 @@ const EVAL_TIMEOUT_MS = 15_000;
 /** Gửi song song từng nhóm — đủ nhanh, không đập vào rate limit. */
 const CONCURRENCY = 6;
 const SWEEP_THRESHOLDS: readonly number[] = [0.4, 0.5, 0.6, 0.7, 0.8];
-const LABELS: readonly RouteLabel[] = ["khai-thac", "chao-hoi", "ngoai-pham-vi", "khieu-nai"];
+const LABELS: readonly RouteLabel[] = ["khai-thac", "chao-hoi", "ngoai-pham-vi", "khieu-nai", "tu-van-san-pham"];
 
 const apiKey = CONFIG.jev.apiKey;
 const spec = saleFacebookProfile.subRouting;

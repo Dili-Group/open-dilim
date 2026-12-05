@@ -2,6 +2,7 @@
 // tạo cycle (contract ← root agent ← registry).
 
 import type { AnnouncePort } from "../announcements/types.ts";
+import type { OutboundMedia } from "../broadcast/types.ts";
 import type { Effort } from "../config.ts";
 import type { LLMProvider } from "../llm/types.ts";
 import type { McpPort } from "../mcp/types.ts";
@@ -169,6 +170,12 @@ export interface AgentRunInput {
    */
   readonly onAnnounce?: (text: string) => Promise<void>;
   /**
+   * Gửi media (ảnh) vào cuộc trò chuyện giữa lượt — worker bind sẵn target, agent chỉ chuyền xuống
+   * tool (`ToolContext.sendMedia`). Tách khỏi `onAnnounce` vì đây là nội dung trả lời thật, kênh
+   * nào tắt tin báo tiến trình vẫn phải gửi được ảnh.
+   */
+  readonly onSendMedia?: (media: OutboundMedia) => Promise<void>;
+  /**
    * Bộ cộng token của lượt — WORKER cấp, agent chỉ chuyền xuống loop/sub-router rồi worker đọc
    * lại sau lượt. Là object khả biến (không phải giá trị trả về) để không phải đổi kiểu trả của
    * `run` chỉ vì mang thêm một con số.
@@ -211,6 +218,12 @@ export interface SubAgent {
   /** System prompt thay cho prompt root khi sub cầm lượt. */
   readonly prompt: string;
   readonly tools: readonly ToolFactory[];
+  /**
+   * Server MCP sub này được dùng tool — KHÔNG thừa kế `mcpServers` của root: sub cố ý bớt tool
+   * (vd khiếu nại không thẩm định ảnh) mà tự nhận tool ngoài của root là phá đúng chỗ bớt đó.
+   * Thiếu/rỗng = không có tool ngoài nào.
+   */
+  readonly mcpServers?: readonly string[];
 }
 
 /**

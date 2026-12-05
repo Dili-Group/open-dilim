@@ -16,6 +16,7 @@ import type {
 } from "../operational/types.ts";
 import { buildSkillRegistry } from "../skills/index.ts";
 import { buildRetailQuoteTool } from "./impl/tra-gia-le.ts";
+import { buildListedPriceTool } from "./impl/xem-gia-niem-yet.ts";
 import type { ToolContext } from "./types.ts";
 
 const skills = await buildSkillRegistry();
@@ -240,5 +241,30 @@ describe("AgentApiRetailPricingPort", () => {
   test("recommend: data null → null, không phải lỗi", async () => {
     const api = clientReturning({ success: true, data: null }, []);
     expect(await new AgentApiRetailPricingPort(api).recommend([{ sku: "X", quantity: 1 }])).toBeNull();
+  });
+});
+
+describe("xem_gia_niem_yet", () => {
+  const tool = buildListedPriceTool();
+
+  test("mã trong danh mục → giá lẻ niêm yết một đơn vị, dặn không nói combo/ưu đãi", async () => {
+    const result = await tool.run({ ma_san_pham: "afcrich" });
+
+    expect(result.isError).toBeUndefined();
+    expect(result.content).toContain("Rich Coenzyme Q10");
+    expect(result.content).toContain("2.890.000");
+    expect(result.content).toContain("Combo, mua nhiều, ưu đãi");
+  });
+
+  test("thiếu mã / mã lạ → isError, không ra con số nào", async () => {
+    for (const input of [{}, { ma_san_pham: " " }, { ma_san_pham: "KHONGCO" }]) {
+      const result = await tool.run(input);
+      expect(result.isError).toBe(true);
+      expect(result.content).not.toMatch(/\d{3}\.\d{3}/);
+    }
+  });
+
+  test("mô tả dặn KHÔNG gọi ở lần hỏi giá đầu", () => {
+    expect(tool.description).toContain("lần đầu thì KHÔNG gọi");
   });
 });

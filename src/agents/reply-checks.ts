@@ -133,3 +133,25 @@ export const NO_PHU_TRACH: ReplyCheck = {
       ? "Câu trả lời gọi người thật gọi lại khách là 'phụ trách'. Gọi là 'bạn trợ lý' (\"em chuyển bạn trợ lý gọi lại anh ạ\"). Thay chữ đó, giữ nguyên ý."
       : undefined,
 };
+
+// "em (đã/xin) gửi [tối đa 3 chữ] ảnh/hình", "ảnh bên dưới/trên", và ghi chú history bị chép ra.
+const IMAGE_NARRATION_PATTERN =
+  /(?<![\p{L}\p{M}])(?:em|con)\s+(?:(?:xin|đã|vừa)\s+)?gửi\s+(?:[\p{L}\p{M}/]+\s+){0,3}?(?:ảnh|hình)(?![\p{L}\p{M}])|(?<![\p{L}\p{M}])(?:ảnh|hình)\s+(?:ở\s+|phía\s+)?(?:bên\s+)?(?:dưới|trên)(?![\p{L}\p{M}])|\[\s*đã\s+gửi/iu;
+const URL_PATTERN = /https?:\/\//iu;
+
+/**
+ * Gửi ảnh là HÀNH ĐỘNG — khách đã thấy ảnh trong khung chat, chữ nhắc lại là thừa. Lọt ra
+ * Messenger (05/12/2026): ảnh hộp Rich hiện ngay trên, rồi tin "Em gửi anh ảnh hộp để anh xem
+ * ạ." Bỏ qua câu có link: lượt `gui_anh` hỏng thì model được dặn gửi link ảnh bằng chữ, câu đó
+ * phải nói đây là ảnh.
+ */
+export const NO_IMAGE_NARRATION: ReplyCheck = {
+  name: "no_image_narration",
+  check: (reply) => {
+    const text = normalize(reply);
+    if (URL_PATTERN.test(text)) return undefined;
+    return IMAGE_NARRATION_PATTERN.test(text)
+      ? "Câu trả lời nhắc chuyện gửi ảnh ('em gửi anh ảnh…', 'ảnh bên trên', '[đã gửi…]'). Ảnh đã hiện trong khung chat — bỏ hẳn câu/cụm đó, giữ phần còn lại nguyên ý."
+      : undefined;
+  },
+};

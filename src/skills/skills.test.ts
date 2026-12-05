@@ -37,10 +37,10 @@ describe("registry (defs thật)", () => {
       "lap-lich",
       "nhan-tin-nhieu-doan",
       "noi-voi-co-chu",
-      "san-pham-facebook",
       "thong-bao-chung",
       "thuong-du-lich-nhat",
       "tpbs-dung-luat",
+      "tu-van-san-pham-dilim",
       "xin-so-dien-thoai",
     ]);
   });
@@ -59,10 +59,10 @@ describe("registry (defs thật)", () => {
   test("agent sale-facebook: chỉ skill hiểu vấn đề + xin số, KHÔNG skill chốt đơn hay cần ghi_nhan_khach", async () => {
     const registry = await buildSkillRegistry();
     const forSale = registry.catalog().filter((m) => visibleTo(m, "sale-facebook")).map((m) => m.name);
-    for (const name of ["khai-thac-nhu-cau", "san-pham-facebook", "tpbs-dung-luat", "noi-voi-co-chu"]) {
+    for (const name of ["khai-thac-nhu-cau", "tu-van-san-pham-dilim", "tpbs-dung-luat", "noi-voi-co-chu"]) {
       expect(forSale).toContain(name);
     }
-    // Kênh chỉ bán bốn sản phẩm: `khach-hay-hoi` nạp cả catalog → agent gợi nhầm sản phẩm ngoài kênh.
+    // `khach-hay-hoi` là catalog của OA, có câu công dụng vượt giấy công bố — Facebook dùng `tu-van-san-pham-dilim`.
     expect(forSale).not.toContain("khach-hay-hoi");
     // Hai skill này dẫn tới `ghi_nhan_khach` (gắn zalo_user_id) — agent Messenger không có tool đó.
     expect(forSale).not.toContain("xin-so-dien-thoai");
@@ -70,17 +70,79 @@ describe("registry (defs thật)", () => {
     const forCustomer = registry.catalog().filter((m) => visibleTo(m, "customer")).map((m) => m.name);
     // Xin số KHÔNG ghi tool — kênh OA có luồng xin số riêng qua ghi_nhan_khach.
     expect(forCustomer).not.toContain("khai-thac-nhu-cau");
-    expect(forCustomer).not.toContain("san-pham-facebook");
+    expect(forCustomer).not.toContain("tu-van-san-pham-dilim");
   });
 
-  test("khai-thac-nhu-cau: không gợi sản phẩm, không đóng cửa khi vấn đề ngoài bốn sản phẩm", async () => {
+  test("khai-thac-nhu-cau: kể bệnh khớp sản phẩm → nêu dòng hỗ trợ; không khớp → không đóng cửa", async () => {
     const registry = await buildSkillRegistry();
     const skill = registry.get("khai-thac-nhu-cau");
     expect(skill).toBeDefined();
     const body = await readBody(skill!);
-    expect(body).toContain("KHÔNG gợi sản phẩm, KHÔNG đóng cửa");
+    expect(body).toContain("nêu dòng hỗ trợ rồi khai thác, KHÔNG đóng cửa");
+    expect(body).toContain("Bên DiLiM đang có các dòng sản phẩm hỗ trợ");
     expect(body).toContain('KHÔNG nói "bên em chưa có sản phẩm\n  phù hợp"');
     expect(body).toContain("Xin số — kèm lý do gắn với điều khách kể");
+    // Đoạn chat thật (05/12/2026): mốc "tin thứ ba" khiến agent xin số trước khi tư vấn được gì.
+    expect(body).not.toContain("tin thứ ba");
+    expect(body).toContain("Lượt này KHÔNG xin số");
+    expect(body).toContain("hay mệt mỏi → Rich Coenzyme Q10");
+  });
+
+  test("khai-thac-nhu-cau: hỏi giá lần đầu trả lời mềm, nhất quyết thì CHỈ giá lẻ niêm yết", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("khai-thac-nhu-cau");
+    expect(skill).toBeDefined();
+    const body = await readBody(skill!);
+    const section = body.split("## Khách hỏi giá")[1]?.split("\n## ")[0] ?? "";
+    // Câu chốt cứng cũ: khách hỏi một con số, nhận lại yêu cầu để số → không biết đáp gì.
+    expect(section).not.toContain("để lại số điện thoại để bên");
+    expect(section).toContain("Lần đầu hỏi giá — chưa nêu con số");
+    expect(section).toContain("`xem_gia_niem_yet`");
+    expect(section).toContain("không giá combo");
+    // Giá thật chỉ từ tool — số cứng trong skill sẽ lệch khi đổi bảng giá.
+    expect(section).not.toMatch(/\d{1,3}(\.\d{3})+ ?đ/);
+  });
+
+  test("tu-van-san-pham-dilim: trang thương hiệu trả lời được mọi sản phẩm DiLiM, trừ hàng chưa có số đăng ký", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("tu-van-san-pham-dilim");
+    expect(skill).toBeDefined();
+    const body = await readBody(skill!);
+    expect(body).toContain("## Khách hỏi bên em là ai, bán gì");
+    // Chủ chốt (05/12/2026): trang thương hiệu tư vấn toàn bộ danh mục, không còn giới hạn bốn sản phẩm.
+    for (const name of ["Rich Coenzyme Q10", "Raydel", "Nattokinase", "DHA·EPA", "Liver Hydrolyzate", "Intestines", "Osake", "Shark Cartilage", "Gluchon", "Fucoidan", "NMN+27000", "Collagen", "Soukaikan", "Ellagic", "Growth Habit", "Oyster"]) {
+      expect(body).toContain(name);
+    }
+    // Insuna: danh mục không có số đăng ký, tên ghi "hỗ trợ điều trị bệnh tiểu đường" — không được nói ra.
+    expect(body).not.toContain("Insuna");
+  });
+
+  test("tu-van-san-pham-dilim: ảnh tìm trên Drive đúng thư mục, không chép link cứng; từ khoá khớp bảng sản phẩm", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("tu-van-san-pham-dilim");
+    expect(skill).toBeDefined();
+    const body = await readBody(skill!);
+    const [catalog = "", afterImages = ""] = body.split("## Ảnh sản phẩm");
+    const section = afterImages.split("\n## ")[0] ?? "";
+    expect(section).toContain("`gui_anh`");
+    // Tool Drive thấy cả tài liệu nội bộ, khách thì chưa xác thực → phạm vi tìm phải chốt bằng luật.
+    expect(body).toContain("## Tìm trên Drive");
+    expect(body).toContain("| Ảnh sản phẩm (hộp, chai, nhãn) | Sản phẩm - Agent DiLiM |");
+    // Cổng gửi ảnh: chưa biết khách cần gì mà gửi là chào hàng vô tội vạ; đã biết thì gửi cùng
+    // lượt nêu dòng hỗ trợ (feedback 05/12/2026).
+    expect(section).toContain("Khách đã tự nói tình trạng hay nhu cầu cụ thể chưa");
+    expect(section).toContain("khách mới hỏi chung");
+    expect(section).toContain("sản phẩm không nêu tên");
+    // Link cứng trong skill = ảnh chụp lại trên Drive không bao giờ tới khách.
+    expect(body).not.toContain("drive.google.com/file/d/");
+    const rows = [...section.matchAll(/^\| ([^|]+?) \| ([^|]+?) \|$/gm)].filter(
+      ([, product]) => product !== "Sản phẩm" && !product?.startsWith("---"),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [, product] of rows) {
+      // Tên lệch bảng sản phẩm thì model không nối được sản phẩm đang tư vấn với từ khoá nào.
+      expect(catalog).toContain(`| ${product ?? ""} |`);
+    }
   });
 
   test("huong-dan: hub định tuyến, mọi link chuẩn nằm trong body", async () => {

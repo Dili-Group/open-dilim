@@ -19,7 +19,7 @@ import { MemoryBroker, MemoryHistoryStore } from "../bootstrap/deps-memory.ts";
 import { HISTORY_WINDOW_TURNS } from "../state/session.ts";
 import type { ConversationCompactor } from "../state/compactor.ts";
 import { SkillRegistry } from "../skills/registry.ts";
-import { buildAgentRegistry } from "../agents/registry.ts";
+import { AgentRegistry, buildAgentRegistry } from "../agents/registry.ts";
 import type { AgentConfig } from "../agents/types.ts";
 import { startTurnTimer } from "../observability/timing.ts";
 import { ConversationLock } from "./lock.ts";
@@ -579,6 +579,32 @@ describe("handleEnvelope", () => {
     expect(broadcaster.sent).toHaveLength(1);
     expect(broadcaster.sent[0]!.text).toBe("xin chào bạn");
     expect(broadcaster.sent[0]!.target.conversationId).toBe("c1");
+  });
+
+  test("agent gửi ảnh → ảnh ghi vào history TRƯỚC chữ trả lời, lượt sau biết đã gửi", async () => {
+    const history = await seededHistory();
+    const provider = new ScriptedProvider([]);
+    const { ctx, broadcaster } = makeCtx(provider, { role: "guest", senderId: "u1" }, history);
+    const base = ctx.agents.resolve();
+    const url = "https://drive.usercontent.google.com/download?id=abc&export=view";
+    const agents = new AgentRegistry({
+      agentType: base.agentType,
+      directOnly: base.directOnly,
+      memorySpec: base.memorySpec,
+      run: async (input) => {
+        await input.onSendMedia?.({ type: "image", url });
+        return { status: "reply", text: "Bên DiLiM có Rich Coenzyme Q10 ạ." };
+      },
+    });
+
+    await handleEnvelope({ ...ctx, agents }, makeEnvelope());
+
+    expect(broadcaster.media.map((m) => m.media.url)).toEqual([url]);
+    const saved = (await history.recent("c1", 10)).filter((e) => e.role === "agent");
+    expect(saved.map((e) => [e.msgId, e.imageUrl, e.text])).toEqual([
+      ["m1#media1", url, ""],
+      ["m1#agent", undefined, "Bên DiLiM có Rich Coenzyme Q10 ạ."],
+    ]);
   });
 
   /** History có sẵn tin m1 của người hỏi — như ingest đã ghi trước khi worker chạy. */

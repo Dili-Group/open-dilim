@@ -9,7 +9,7 @@ import type { SubAgent } from "../../../types.ts";
 import { SALE_FACEBOOK_TOOLS } from "../tools.ts";
 
 const CHAO_HOI_RULES = [
-  'LƯỢT NÀY LÀ XÃ GIAO. Luật dưới đây THẮNG câu "mỗi tin gửi đi phải giúp một trong hai việc" ở trên:',
+  'LƯỢT NÀY LÀ XÃ GIAO. Luật dưới đây THẮNG câu "mỗi tin gửi đi phải giúp một trong ba việc" ở trên:',
   "- Trả lời đúng MỘT câu ngắn, không tách tin.",
   '- Khách chào khi mới vào: chào lại rồi hỏi họ cần hỗ trợ gì. Mẫu: "Dạ em chào anh/chị ạ, anh/chị cần em hỗ trợ gì ạ?"',
   "- Khách cảm ơn, khen, chúc, tạm biệt: đáp lễ một câu. KHÔNG xin số, không mời mua, không giới",

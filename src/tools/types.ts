@@ -5,6 +5,7 @@
 // SERVER-SIDE qua closure lúc dựng tool cho request — xem buildTools(identity) trong index.ts.
 
 import type { AnnouncePort } from "../announcements/types.ts";
+import type { OutboundMedia } from "../broadcast/types.ts";
 import type { Identity } from "../flash-command/types.ts";
 import type {
   CustomerZaloLinkPort,
@@ -146,6 +147,12 @@ export interface ToolContext {
    * tool tự chặn người chưa gắn tài khoản nhân viên. undefined = chưa nối → tool trả lỗi nghiệp vụ.
    */
   readonly inventoryCount?: InventoryCountPort;
+  /**
+   * Gửi media vào CHÍNH cuộc trò chuyện của lượt này — worker bind sẵn kênh + người nhận, tool chỉ
+   * đưa nội dung. Không có tham số người nhận là cố ý: model không thể gửi sang cuộc khác.
+   * undefined = lượt không có ai để gửi (test/dev) → tool gửi ảnh trả lỗi nghiệp vụ.
+   */
+  readonly sendMedia?: (media: OutboundMedia) => Promise<void>;
 }
 
 export type ToolFactory = (ctx: ToolContext) => Tool;
