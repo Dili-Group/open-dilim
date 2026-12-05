@@ -87,6 +87,40 @@ describe("suggestAddress — giới tự khai trên hồ sơ thắng suy từ t�
   });
 });
 
+describe("suggestAddress — ảnh đại diện chỉ lấp chỗ tên không đoán được", () => {
+  const withAvatar = (name: string, avatar: "nam" | "nu", profile?: "nam" | "nu"): string =>
+    formatAddress(suggestAddress(name, profile, avatar));
+
+  test("tên lẫn giới + ảnh nữ → chị kèm tên", () => {
+    expect(withAvatar("Trần Minh Anh", "nu")).toBe("chị Minh Anh");
+  });
+
+  test("tên không dấu mơ hồ + ảnh nam → anh kèm tên", () => {
+    expect(withAvatar("Dung Nguyen", "nam")).toBe("anh Dung");
+  });
+
+  test("tên với ảnh cùng giới → giữ như tên", () => {
+    expect(withAvatar("Nguyễn Văn Hùng", "nam")).toBe("anh Hùng");
+  });
+
+  test("tên với ảnh ngược giới → anh/chị (không biết cái nào sai)", () => {
+    expect(withAvatar("Nguyễn Văn Hùng", "nu")).toBe("anh/chị");
+  });
+
+  test("giới tự khai thắng ảnh", () => {
+    expect(withAvatar("Trần Minh Anh", "nu", "nam")).toBe("anh Minh Anh");
+  });
+
+  test("danh xưng tự đặt và tên theo con không bị ảnh đè", () => {
+    expect(withAvatar("Cô Lan", "nam")).toBe("cô Lan");
+    expect(withAvatar("Mẹ Bin", "nam")).toBe("chị");
+  });
+
+  test("tên shop → ảnh không dùng (ảnh shop hay là người mẫu)", () => {
+    expect(withAvatar("Hoa Hồng Shop", "nu")).toBe("anh/chị");
+  });
+});
+
 describe("suggestAddress — đầu vào lạ", () => {
   test.each([
     ["", "anh/chị"],

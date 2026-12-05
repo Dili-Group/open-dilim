@@ -518,6 +518,7 @@ function withProfile(speaker: TurnSpeaker, profile: SenderProfile | undefined): 
     ...speaker,
     ...(profile.name === undefined ? {} : { displayName: profile.name }),
     ...(profile.gender === undefined ? {} : { gender: profile.gender }),
+    ...(profile.avatarGender === undefined ? {} : { avatarGender: profile.avatarGender }),
   };
 }
 

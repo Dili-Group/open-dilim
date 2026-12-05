@@ -32,6 +32,11 @@ export interface TurnSpeaker {
    * undefined = kênh không cho biết → model giữ "anh/chị".
    */
   readonly gender?: SpeakerGender;
+  /**
+   * Giới ĐOÁN từ ảnh đại diện kênh — suy đoán, KHÔNG in vào khối này (khối chỉ nói dữ kiện). Chỉ
+   * đi vào cách gọi mặc định (goi-ten.ts) khi tên không đoán được.
+   */
+  readonly avatarGender?: SpeakerGender;
 }
 
 export type SpeakerGender = "nam" | "nu";

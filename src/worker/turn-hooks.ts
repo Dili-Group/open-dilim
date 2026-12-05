@@ -22,6 +22,11 @@ export interface SenderProfile {
   /** Tên hiển thị — người dùng tự đặt, UNTRUSTED. */
   readonly name?: string;
   readonly gender?: SpeakerGender;
+  /**
+   * Giới ĐOÁN từ ảnh đại diện (một người lớn rõ mặt) — suy đoán, không phải tự khai. Chỉ dùng để
+   * chọn cách gọi khi tên không đoán được; không in vào khối system như `gender`.
+   */
+  readonly avatarGender?: SpeakerGender;
 }
 
 export interface TurnHookResult {

@@ -105,14 +105,22 @@ export class CdnImageVision implements VisionPort {
       );
     }
 
-    const mimeType = readMimeType(response.headers.get("content-type"));
-    const bytes = await readCapped(response, MAX_IMAGE_BYTES);
-    return { base64: Buffer.from(bytes).toString("base64"), mimeType };
+    return readImageBody(response);
   }
 }
 
+/**
+ * Body của response 2xx → base64 + MIME, qua cùng hàng rào MIME + trần dung lượng. Export cho chỗ
+ * tải ảnh khác (avatar khách) dùng chung hàng rào, không chép lại.
+ */
+export async function readImageBody(response: Response): Promise<{ base64: string; mimeType: string }> {
+  const mimeType = readMimeType(response.headers.get("content-type"));
+  const bytes = await readCapped(response, MAX_IMAGE_BYTES);
+  return { base64: Buffer.from(bytes).toString("base64"), mimeType };
+}
+
 /** Khớp đúng host, hoặc là subdomain của host đã duyệt. So chữ thường (hostname luôn thường sẵn). */
-function isAllowedHost(hostname: string, allowed: readonly string[]): boolean {
+export function isAllowedHost(hostname: string, allowed: readonly string[]): boolean {
   const host = hostname.toLowerCase();
   return allowed.some((entry) => host === entry || host.endsWith(`.${entry}`));
 }

@@ -9,6 +9,9 @@
 // kiểu Tây ("HUNG Lê"); bỏ dấu thì Dũng với Dung là một → bảng không dấu tự ra "không đoán được".
 // Không tự thêm dấu: "Hung" có thể là Hùng hay Hưng, gọi đúng như khách tự viết.
 //
+// Ảnh đại diện (nếu kênh có) là tín hiệu YẾU hơn tên: chỉ lấp khi tên không đoán được; tên và ảnh
+// nói ngược nhau thì "anh/chị" — một trong hai đang sai mà không biết cái nào.
+//
 // Tên chỉ cho cách gọi MẶC ĐỊNH, không nói người đó là ai: có người không xưng theo giới trên giấy
 // tờ. Khách tự đặt danh xưng trong tên, tự khai giới trên hồ sơ, hay tự xưng trong hội thoại đều
 // thắng kết quả ở đây.
@@ -56,8 +59,15 @@ const PLAIN = buildLookup(NAME_STATS.plain);
 const SURNAME_SET = new Set(SURNAMES);
 const PLAIN_SURNAME_SET = new Set(SURNAMES.map(stripDiacritics));
 
-/** Gợi ý cách gọi. `profileGender` = giới tính khách TỰ KHAI trên hồ sơ kênh — thắng suy từ tên. */
-export function suggestAddress(displayName: string, profileGender?: SpeakerGender): AddressSuggestion {
+/**
+ * Gợi ý cách gọi. `profileGender` = giới tính khách TỰ KHAI trên hồ sơ kênh — thắng suy từ tên.
+ * `avatarGender` = giới đoán từ ảnh đại diện — chỉ lấp chỗ tên không đoán được.
+ */
+export function suggestAddress(
+  displayName: string,
+  profileGender?: SpeakerGender,
+  avatarGender?: SpeakerGender,
+): AddressSuggestion {
   const fallback = profileGender === undefined ? UNSURE : HONORIFIC_BY_GENDER[profileGender];
   const tokens = tokenize(displayName);
   const [head, ...rest] = tokens ?? [];
@@ -74,10 +84,18 @@ export function suggestAddress(displayName: string, profileGender?: SpeakerGende
 
   const parsed = parseName(tokens);
   const nameGender = parsed.gender === "mixed" ? undefined : parsed.gender;
-  const gender = profileGender ?? nameGender;
+  const gender = profileGender ?? combineNameAndAvatar(nameGender, avatarGender);
   if (gender === undefined) return { honorific: UNSURE };
   const honorific = HONORIFIC_BY_GENDER[gender];
   return parsed.callName === undefined ? { honorific } : { honorific, callName: parsed.callName };
+}
+
+function combineNameAndAvatar(
+  nameGender: SpeakerGender | undefined,
+  avatarGender: SpeakerGender | undefined,
+): SpeakerGender | undefined {
+  if (nameGender !== undefined && avatarGender !== undefined && nameGender !== avatarGender) return undefined;
+  return nameGender ?? avatarGender;
 }
 
 /** "anh Hung", "chị Lan Anh", "anh/chị". */

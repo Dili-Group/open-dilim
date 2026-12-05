@@ -179,7 +179,7 @@ function toMessages(
  */
 function addressHint(channelName: string | undefined, speaker: TurnSpeaker | undefined): string {
   if (channelName === undefined || speaker?.role === "nhan_vien") return "";
-  return ` (${ADDRESS_HINT_LABEL} ${formatAddress(suggestAddress(channelName, speaker?.gender))})`;
+  return ` (${ADDRESS_HINT_LABEL} ${formatAddress(suggestAddress(channelName, speaker?.gender, speaker?.avatarGender))})`;
 }
 
 /**

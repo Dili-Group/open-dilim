@@ -145,12 +145,17 @@ export interface MessengerChannelConfig extends BaseChannelConfig {
    * chưa duyệt mà xin là Graph lỗi cả request, mất luôn tên khách.
    */
   readonly profileGender: boolean;
+  /**
+   * Xin `profile_pic` và gửi ảnh đại diện khách cho model vision (Gemini) đoán nam/nữ để chọn cách
+   * gọi. Cần thêm GEMINI_API_KEY. Mặc định tắt: ảnh khách đi ra một nhà cung cấp ngoài.
+   */
+  readonly profileAvatar: boolean;
 }
 
 /**
  * Đọc config kênh Messenger theo tiền tố env: `<PREFIX>_PAGE_ID`, `<PREFIX>_APP_SECRET`,
- * `<PREFIX>_VERIFY_TOKEN`, `<PREFIX>_PAGE_ACCESS_TOKEN` (tuỳ chọn), `<PREFIX>_PROFILE_GENDER`
- * (tuỳ chọn, mặc định tắt).
+ * `<PREFIX>_VERIFY_TOKEN`, `<PREFIX>_PAGE_ACCESS_TOKEN` (tuỳ chọn), `<PREFIX>_PROFILE_GENDER`,
+ * `<PREFIX>_PROFILE_AVATAR` (tuỳ chọn, mặc định tắt).
  *
  * Thiếu 1 trong 3 cái đầu → undefined = kênh KHÔNG đăng ký, webhook 404. Mặc định đóng: không
  * có App Secret thì không verify được chữ ký, mà nhận tin chưa verify là ai cũng giả được khách.
@@ -169,6 +174,7 @@ function messengerChannel(prefix: string): MessengerChannelConfig | undefined {
     verifyToken,
     ...(pageAccessToken === undefined ? {} : { pageAccessToken }),
     profileGender: boolEnv(`${prefix}_PROFILE_GENDER`, false),
+    profileAvatar: boolEnv(`${prefix}_PROFILE_AVATAR`, false),
   };
 }
 

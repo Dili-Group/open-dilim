@@ -114,6 +114,7 @@ const CONFIG: MessengerChannelConfig = {
   selfUid: PAGE_ID,
   appSecret: APP_SECRET,
   profileGender: false,
+  profileAvatar: false,
   verifyToken: VERIFY_TOKEN,
 };
 const ingestor = new MessengerIngestor("meta", CONFIG);

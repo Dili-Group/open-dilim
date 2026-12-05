@@ -19,7 +19,7 @@ import {
   SqlKbDigestStore,
   startKbDigestPoller,
 } from "../kb-digest/index.ts";
-import { CdnImageVision, type VisionPort } from "../vision/index.ts";
+import { AvatarGenderVision, CdnImageVision, type VisionPort } from "../vision/index.ts";
 import { AnydocDocReader, type DocPort } from "../doc/index.ts";
 import { buildMcpRegistry } from "../mcp/index.ts";
 import { buildAgentRegistry, type AgentRegistry } from "../agents/index.ts";
@@ -254,11 +254,16 @@ export async function bootstrap(): Promise<Services> {
       }
       broadcaster.register(channel, new MessengerBroadcaster(channelConfig.pageAccessToken));
       typing.register(channel, new MessengerTypingSender(channelConfig.pageAccessToken));
+      const avatarOn = channelConfig.profileAvatar && config.geminiApiKey !== undefined;
+      if (channelConfig.profileAvatar && !avatarOn) {
+        console.warn(`[bootstrap] kênh ${channel} bật *_PROFILE_AVATAR nhưng thiếu GEMINI_API_KEY → tắt.`);
+      }
       turnHooks.set(channel, [
         new MessengerProfileHook({
           pageAccessToken: channelConfig.pageAccessToken,
           includeGender: channelConfig.profileGender,
           send: commandOf(redis),
+          ...(avatarOn ? { avatar: new AvatarGenderVision(buildVisionReader(config)) } : {}),
         }),
       ]);
       continue;
