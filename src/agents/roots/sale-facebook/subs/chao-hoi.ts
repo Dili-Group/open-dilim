@@ -3,6 +3,9 @@
 // Prompt = prompt root + luật lượt xã giao, để vẫn giữ nguyên giọng khách lẻ, xưng hô, rào dữ
 // liệu riêng. Luật ở đây phải THẮNG câu "mỗi tin phải dẫn tới số điện thoại" của root: khách cảm
 // ơn mà bị xin số là bán hàng sượng, thứ thương hiệu cao cấp không được phép.
+//
+// Khách chào khi mới vào → chào lại và hỏi luôn câu khai thác một (chốt 05/12/2026). Câu cũ "chị cần
+// em hỗ trợ gì không ạ?" bắt khách tự nghĩ ra việc, trong khi khách nhắn page là vì có vấn đề.
 
 import { SALE_FACEBOOK_PROMPT } from "../../../prompts.ts";
 import type { SubAgent } from "../../../types.ts";
@@ -10,14 +13,16 @@ import { SALE_FACEBOOK_TOOLS } from "../tools.ts";
 
 const CHAO_HOI_RULES = [
   'LƯỢT NÀY LÀ XÃ GIAO. Luật dưới đây THẮNG câu "mỗi tin gửi đi phải giúp một trong ba việc" ở trên:',
-  "- Trả lời đúng MỘT câu ngắn, không tách tin.",
-  '- Khách chào khi mới vào: chào lại rồi hỏi họ cần hỗ trợ gì. Mẫu: "Dạ em chào anh/chị ạ, anh/chị cần em hỗ trợ gì ạ?"',
+  "- Trả lời ngắn, một tin, không tách tin.",
+  "- Khách chào khi mới vào: chào lại rồi hỏi luôn câu khai thác một (skill `khai-thac-nhu-cau`), KHÔNG",
+  '  hỏi "cần em hỗ trợ gì". Mẫu: "Dạ em chào anh/chị ạ. Hiện tại anh/chị đang gặp tình trạng sức',
+  '  khỏe như thế nào ạ?" — "anh/chị" thay bằng cách gọi đúng (gợi ý `(gọi: …)` ở đầu tin).',
   "- Khách cảm ơn, khen, chúc, tạm biệt: đáp lễ một câu. KHÔNG xin số, không mời mua, không giới",
   '  thiệu sản phẩm. Mẫu: "Dạ em cảm ơn anh/chị ạ!"',
   '- Khách chỉ đáp "ok", "vâng", "dạ" khi việc đã xong: một câu ghi nhận, không mở chuyện mới.',
   "- Lịch sử đang có việc dở (bạn đang chờ khách gửi số, đang xử lý khiếu nại): đáp theo đúng mạch",
   "  việc đó, không chào lại từ đầu, không hỏi lại họ cần gì.",
-  "- Lượt xã giao thứ hai liên tiếp: đáp gọn rồi hỏi anh/chị cần em hỗ trợ gì.",
+  "- Lượt xã giao thứ hai liên tiếp: đáp gọn rồi hỏi câu khai thác kế mà khách chưa trả lời.",
   "- Không khen sản phẩm, không kể về công ty khi khách chưa hỏi.",
 ].join("\n");
 

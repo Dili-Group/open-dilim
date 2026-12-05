@@ -22,6 +22,7 @@ import { runAgentLoop } from "./runtime/loop.ts";
 import { buildAgentRegistry } from "./registry.ts";
 import { customerProfile } from "./roots/customer.ts";
 import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
+import { chaoHoiSub } from "./roots/sale-facebook/subs/chao-hoi.ts";
 import { tuVanSanPhamSub } from "./roots/sale-facebook/subs/tu-van-san-pham.ts";
 import { buildRootAgent } from "./runtime/build-agent.ts";
 import { resolveAgentType } from "./router.ts";
@@ -433,6 +434,17 @@ describe("agent customer (Official Account)", () => {
     expect(system).toContain("KHÔNG xin số khi");
     // Đoạn chat thật: "giảm trí nhớ" → "chưa có sản phẩm phù hợp, đi khám" → khách đi, không để số.
     expect(system).toContain("Vấn đề không khớp sản phẩm nào KHÔNG phải lý do dừng");
+    // Chốt 05/12/2026: bốn câu khai thác theo thứ tự rồi mới xin số; mở đầu không hỏi "cần em hỗ trợ gì".
+    expect(system).toContain("khai thác BỐN câu");
+    expect(system).toContain("KHÔNG hỏi 'cần em hỗ trợ gì'");
+    expect(system).toContain("khách trả lời xong câu bốn mới xin số");
+    expect(system).toContain("luôn kèm giá chia theo ngày");
+  });
+
+  test("sale-facebook chào hỏi: chào lại rồi vào câu khai thác một, không hỏi cần hỗ trợ gì", () => {
+    // Lọt ra Messenger (05/12/2026), khách chỉ chào: "Chào chị Trang ạ, chị cần em hỗ trợ gì không ạ?"
+    expect(chaoHoiSub.prompt).toContain("Hiện tại anh/chị đang gặp tình trạng sức");
+    expect(chaoHoiSub.prompt).not.toContain("anh/chị cần em hỗ trợ gì ạ");
   });
 
   test("sale-facebook: chỉ có giá lẻ niêm yết, không có tool ra giá combo/ưu đãi", () => {

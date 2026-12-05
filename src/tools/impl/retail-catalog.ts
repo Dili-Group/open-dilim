@@ -102,6 +102,32 @@ export function listedRetailPrice(sku: string): number | undefined {
   return RETAIL_PRICE_BY_SKU[sku];
 }
 
+/** Một hộp/lọ dùng được bao nhiêu ngày, mỗi ngày dùng bao nhiêu — để báo giá chia theo ngày. */
+export interface DailyUsage {
+  readonly days: number;
+  /** Lượng dùng mỗi ngày, nói được với khách: "2 viên". */
+  readonly dailyDose: string;
+}
+
+/**
+ * Chỉ SKU có số ngày đã đối chiếu (mục "Thông tin chi tiết" của skill `tu-van-san-pham-dilim`; Ellagic
+ * ghi ngay trong tên SKU). Số ngày đoán sai thì giá mỗi ngày sai — SKU chưa chắc thì để trống, tool
+ * báo giá một hộp như cũ, không chia. Chủ chốt (05/12/2026): chỉ năm sản phẩm này cần chia theo
+ * ngày, sản phẩm khác chưa cần — đừng tự điền thêm.
+ */
+const DAILY_USAGE_BY_SKU: Readonly<Record<string, DailyUsage>> = {
+  AFCRICH: { days: 60, dailyDose: "2 viên" },
+  RAYDEL: { days: 30, dailyDose: "1 viên" },
+  NTNC120: { days: 60, dailyDose: "2 viên" },
+  DHA330: { days: 80, dailyDose: "4 viên" },
+  AFCGIAMMO: { days: 30, dailyDose: "2 viên" },
+};
+
+/** Số ngày dùng và liều mỗi ngày của một hộp/lọ; undefined khi chưa có số đã đối chiếu. */
+export function dailyUsage(sku: string): DailyUsage | undefined {
+  return DAILY_USAGE_BY_SKU[sku];
+}
+
 /** Khớp đúng mã (không phân biệt hoa thường) — mã trong danh mục khỏi phải qua ô tìm kiếm. */
 export function findCatalogProduct(query: string): RetailProduct | undefined {
   const wanted = query.trim().toUpperCase();

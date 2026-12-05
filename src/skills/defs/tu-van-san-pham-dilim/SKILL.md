@@ -13,7 +13,7 @@ sản phẩm có mục "Thông tin chi tiết" đã đối chiếu thêm giấy 
 `main-page`: AFCRICH, RAYDEL, NTNC120, DHA330).
 
 Skill này để **trả lời câu khách hỏi** và **gợi ý đúng dòng hỗ trợ**, không để chào hàng.
-Nhịp chat (hiểu → tư vấn một nhịp → xin số) ở skill `khai-thac-nhu-cau`; chọn giúp, so sánh,
+Nhịp chat (khai thác bốn câu, nêu dòng hỗ trợ khi khớp → xin số) ở skill `khai-thac-nhu-cau`; chọn giúp, so sánh,
 liệu trình là việc của bạn tư vấn khi gọi. Khách kể bệnh, tình trạng khớp cột "Được nói" →
 nêu tên các dòng hỗ trợ kèm ảnh theo skill `khai-thac-nhu-cau` (mục "Khách kể bệnh, tình
 trạng"), rồi khai thác tiếp.
@@ -93,8 +93,8 @@ thương hiệu, không chèn vào mọi tin.
 
 - Điều khách hỏi nằm đúng cột "Được nói" của một sản phẩm (vd mỡ máu → Raydel; gan → Nano
   Liver Hydrolyzate EX) → nêu tên + câu "Được nói", không kể thêm, gửi ảnh (mục "Ảnh sản
-  phẩm"), rồi MỘT câu hỏi về tình trạng. Lượt này chưa xin số — xin theo "Mốc xin số" của
-  skill `khai-thac-nhu-cau`. Nhiều sản phẩm cùng khớp → nêu tối đa hai, không so sánh,
+  phẩm"), rồi câu khai thác kế trong bốn câu của skill `khai-thac-nhu-cau`. Lượt này chưa
+  xin số — xin theo "Mốc xin số" của skill đó. Nhiều sản phẩm cùng khớp → nêu tối đa hai, không so sánh,
   không chọn giúp khách — bạn tư vấn sẽ chọn cùng khách.
 - Không nằm trong cột nào (trí nhớ, huyết áp, mất ngủ, tiểu đường…) → KHÔNG ép một sản
   phẩm vào, và cũng KHÔNG đóng cửa bằng "bên em không có sản phẩm phù hợp". Nói bạn tư vấn

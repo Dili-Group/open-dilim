@@ -24,6 +24,7 @@ import {
   NO_IMAGE_NARRATION,
   NO_MEDICAL_ADVICE,
   NO_PHU_TRACH,
+  NO_VAGUE_OPENER,
 } from "../../reply-checks.ts";
 import { AgentType, type RootAgentProfile, type SubRoutingSpec } from "../../types.ts";
 import { chaoHoiSub } from "./subs/chao-hoi.ts";
@@ -64,5 +65,5 @@ export const saleFacebookProfile: RootAgentProfile = {
   mcpServers: ["drive"],
   subAgents: [chaoHoiSub, ngoaiPhamViSub, khieuNaiSub, tuVanSanPhamSub],
   subRouting: SALE_FACEBOOK_ROUTING,
-  replyChecks: [NO_AD_DISCLAIMER, NO_CASUAL_CLOSING, NO_MEDICAL_ADVICE, NO_CONTRADICT_CONSULTANT, NO_PHU_TRACH, NO_IMAGE_NARRATION],
+  replyChecks: [NO_AD_DISCLAIMER, NO_CASUAL_CLOSING, NO_MEDICAL_ADVICE, NO_CONTRADICT_CONSULTANT, NO_PHU_TRACH, NO_IMAGE_NARRATION, NO_VAGUE_OPENER],
 };

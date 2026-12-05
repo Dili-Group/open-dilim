@@ -11,6 +11,7 @@ import {
   NO_MEDICAL_ADVICE,
   NO_PHU_TRACH,
   NO_STOP_ADVICE,
+  NO_VAGUE_OPENER,
 } from "./reply-checks.ts";
 import { customerProfile } from "./roots/customer.ts";
 import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
@@ -301,5 +302,38 @@ describe("NO_IMAGE_NARRATION", () => {
     expect(
       NO_IMAGE_NARRATION.check("Dạ em gửi anh ảnh hộp ở link này ạ: https://drive.google.com/file/d/abc/view"),
     ).toBeUndefined();
+  });
+});
+
+describe("NO_VAGUE_OPENER", () => {
+  test("câu lọt ra Messenger thật (khách chỉ chào) → bắt", () => {
+    expect(NO_VAGUE_OPENER.check("Chào chị Trang ạ, chị cần em hỗ trợ gì không ạ?")).toBeDefined();
+  });
+
+  test("biến thể: giúp, tư vấn, muốn, em có thể giúp gì cho, con, NFD → bắt", () => {
+    for (const reply of [
+      "Dạ anh/chị cần em giúp gì ạ?",
+      "Dạ cô muốn con tư vấn gì ạ?",
+      "Em có thể hỗ trợ gì cho anh ạ?",
+      "Dạ em giúp gì được cho chị ạ?",
+      "chị cần em hỗ trợ gì ạ".normalize("NFD"),
+    ]) {
+      expect(NO_VAGUE_OPENER.check(reply)).toBeDefined();
+    }
+  });
+
+  test("câu khai thác, hỏi thêm sau khi xong việc → đạt", () => {
+    for (const reply of [
+      "Dạ em chào chị Trang ạ. Hiện tại chị đang gặp tình trạng sức khỏe như thế nào ạ?",
+      "Dạ em nhận số rồi. Chị cần em hỗ trợ gì thêm không ạ?",
+      "Bên DiLiM đang có các dòng sản phẩm hỗ trợ gan như: Nano Liver Hydrolyzate EX ạ.",
+      "Dạ ngoài ra anh còn gặp vấn đề nào khác nữa không ạ?",
+    ]) {
+      expect(NO_VAGUE_OPENER.check(reply)).toBeUndefined();
+    }
+  });
+
+  test("sale-facebook khai check này", () => {
+    expect(saleFacebookProfile.replyChecks).toContain(NO_VAGUE_OPENER);
   });
 });

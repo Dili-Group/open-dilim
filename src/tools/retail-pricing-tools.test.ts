@@ -264,6 +264,22 @@ describe("xem_gia_niem_yet", () => {
     }
   });
 
+  test("có số ngày dùng → kèm giá mỗi ngày tính sẵn, làm tròn nghìn", async () => {
+    const result = await tool.run({ ma_san_pham: "AFCRICH" });
+
+    // 2.890.000 / 60 = 48.167 → khoảng 48.000 (ví dụ chủ chốt 05/12/2026).
+    expect(result.content).toContain("dùng được 60 ngày (mỗi ngày 2 viên) → mỗi ngày khoảng 48.000 ₫");
+    expect(result.content).toContain("LUÔN báo kèm giá chia theo ngày");
+  });
+
+  test("chưa có số ngày dùng → chỉ giá một hộp, dặn không tự chia", async () => {
+    const result = await tool.run({ ma_san_pham: "BIO240" });
+
+    expect(result.content).toContain("1.400.000");
+    expect(result.content).toContain("KHÔNG tự chia theo ngày");
+    expect(result.content).not.toContain("mỗi ngày khoảng");
+  });
+
   test("mô tả dặn KHÔNG gọi ở lần hỏi giá đầu", () => {
     expect(tool.description).toContain("lần đầu thì KHÔNG gọi");
   });

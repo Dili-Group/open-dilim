@@ -88,6 +88,27 @@ describe("registry (defs thật)", () => {
     expect(body).toContain("hay mệt mỏi → Rich Coenzyme Q10");
   });
 
+  test("khai-thac-nhu-cau: bốn câu khai thác đúng thứ tự, xin số sau câu 4", async () => {
+    const registry = await buildSkillRegistry();
+    const skill = registry.get("khai-thac-nhu-cau");
+    expect(skill).toBeDefined();
+    const body = await readBody(skill!);
+    const section = body.split("## Bốn câu khai thác")[1]?.split("\n## ")[0] ?? "";
+    const order = [
+      "**Tình trạng hiện tại**",
+      "**Vấn đề khác**",
+      "**Bao lâu**",
+      "**Đã dùng cách gì**",
+    ].map((label) => section.indexOf(label));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(section).toContain("Khách trả lời xong câu 4 → xin số");
+    const milestones = body.split("**Mốc xin số**")[1]?.split("\n## ")[0] ?? "";
+    expect(milestones).toContain("Khách đã trả lời câu 4");
+    // Mốc cũ: xin số ngay sau một nhịp tư vấn, trước khi khách kể hết.
+    expect(milestones).not.toContain("Đã tư vấn một nhịp");
+  });
+
   test("khai-thac-nhu-cau: hỏi giá lần đầu trả lời mềm, nhất quyết thì CHỈ giá lẻ niêm yết", async () => {
     const registry = await buildSkillRegistry();
     const skill = registry.get("khai-thac-nhu-cau");
@@ -99,6 +120,9 @@ describe("registry (defs thật)", () => {
     expect(section).toContain("Lần đầu hỏi giá — chưa nêu con số");
     expect(section).toContain("`xem_gia_niem_yet`");
     expect(section).toContain("không giá combo");
+    // Chưa kể tình trạng mà hỏi giá → vẫn vào bốn câu; báo giá luôn kèm giá chia theo ngày của tool.
+    expect(section).toContain("chưa kể tình trạng thì câu 1");
+    expect(section).toContain("LUÔN kèm giá\nchia theo ngày");
     // Giá thật chỉ từ tool — số cứng trong skill sẽ lệch khi đổi bảng giá.
     expect(section).not.toMatch(/\d{1,3}(\.\d{3})+ ?đ/);
   });

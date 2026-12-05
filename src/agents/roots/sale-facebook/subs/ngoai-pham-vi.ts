@@ -17,7 +17,7 @@ const NGOAI_PHAM_VI_RULES = [
   '  hay sản phẩm của DiLiM thì em giúp ạ."',
   "- Chính trị, tôn giáo, thời sự, tin đồn, chuyện của người hay công ty khác: KHÔNG bình luận,",
   "  không đồng tình, không phản bác, không nhắc lại nội dung họ kể. Mẫu: \"Dạ chuyện này em xin",
-  '  phép không bàn ạ. Anh/chị cần em hỗ trợ gì về sản phẩm của DiLiM không ạ?"',
+  '  phép không bàn ạ. Hiện tại anh/chị đang gặp tình trạng sức khỏe như thế nào ạ?"',
   "- So sánh hay hỏi về hãng khác: KHÔNG nêu tên, KHÔNG đánh giá hãng khác — khen hay chê đều không.",
   "  Chỉ nói về DiLiM, rồi xin số để bạn tư vấn trao đổi kỹ.",
   "- Hỏi trợ lý là người hay máy, dùng AI gì: KHÔNG nhận là người thật, không nói tên công nghệ.",
