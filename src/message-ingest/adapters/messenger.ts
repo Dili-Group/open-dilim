@@ -126,7 +126,8 @@ function messagingEvents(payload: unknown): unknown[] {
   const events: unknown[] = [];
   for (const entry of payload.entry) {
     if (!isRecord(entry) || !Array.isArray(entry.messaging)) continue;
-    events.push(...entry.messaging);
+    const messaging: unknown[] = entry.messaging;
+    events.push(...messaging);
   }
   return events;
 }
