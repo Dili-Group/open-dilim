@@ -315,6 +315,17 @@ export async function bootstrap(): Promise<Services> {
   }
   const announce = new AnnouncementService(announceDeps);
 
+  // Model phán quyết dùng chung: chọn sub-agent (root khai `subRouting`), tầng 2 phễu proactive,
+  // cổng ý định phòng chuyên dụng. Dựng TRƯỚC registry vì agent cầm nó từ lúc dựng.
+  const judge =
+    config.jev.apiKey === undefined
+      ? undefined
+      : new JevJudge({
+          apiKey: config.jev.apiKey,
+          model: config.jev.model,
+          timeoutMs: config.jev.timeoutMs,
+        });
+
   const agents = buildAgentRegistry({
     provider: llm,
     config,
@@ -335,6 +346,7 @@ export async function bootstrap(): Promise<Services> {
     orderConfirm,
     retailPricing,
     inventoryCount,
+    judge,
   });
   assertSkillAgentScopes(skills, agents);
 
@@ -389,15 +401,6 @@ export async function bootstrap(): Promise<Services> {
     );
   }
 
-  // Model phán quyết dùng chung: tầng 2 phễu proactive + cổng ý định phòng chuyên dụng.
-  const judge =
-    config.jev.apiKey === undefined
-      ? undefined
-      : new JevJudge({
-          apiKey: config.jev.apiKey,
-          model: config.jev.model,
-          timeoutMs: config.jev.timeoutMs,
-        });
   // TẦNG 2 của phễu: model phán quyết chấm "câu này có đáng đánh thức agent không". Thiếu key →
   // undefined → poller KHÔNG nhặt câu nào (fail-closed): tầng 0 không còn regex gác trước nữa.
   const proactiveClassify = judge === undefined ? undefined : buildProactiveClassify(judge);

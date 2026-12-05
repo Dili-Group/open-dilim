@@ -382,8 +382,9 @@ phòng → ghi ở `proactive_judgment` (§9), cộng riêng.
 - ~~Không thay cổng mẫu `STT` của nhóm xác nhận đơn~~ — ĐÃ thay (02/10/2026), nhưng KHÔNG ở
   ingest: ingest chỉ đặt cờ `intentGate`, Jev chạy ở worker (`worker/intake.ts`). Xem
   [13 §0b](./13-xac-nhan-don-bac-si.md).
-- Không dùng Jev cho `sub-router.ts` (chọn sub-agent) trong lần này, dù nó là ứng viên rõ ràng
-  tiếp theo: `choice` thay cho một lượt LLM 24 token. Làm sau khi phễu chạy ổn.
+- ~~Không dùng Jev cho `sub-router.ts`~~ — ĐÃ làm (05/12/2026) ở `runtime/judge-router.ts` cho
+  root khai `subRouting` (hiện: sale-facebook). Đo trên bộ có nhãn `route-cases.ts` (158 ca, 57
+  holdout): 99,4% tổng, 100% holdout ở ngưỡng 0,6, cả `jev-1.13.0` lẫn `jev-1.14.0`.
 
 ---
 

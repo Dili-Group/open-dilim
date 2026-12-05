@@ -20,7 +20,7 @@ import { customerSupportSpec, internalOpsSpec } from "../state/specs.ts";
 import { runAgentLoop } from "./runtime/loop.ts";
 import { buildAgentRegistry } from "./registry.ts";
 import { customerProfile } from "./roots/customer.ts";
-import { saleFacebookProfile } from "./roots/sale-facebook.ts";
+import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
 import { buildRootAgent } from "./runtime/build-agent.ts";
 import { resolveAgentType } from "./router.ts";
 import { matchesTemplate, xacNhanRoom } from "./dedicated-rooms.ts";
@@ -412,12 +412,14 @@ describe("agent customer (Official Account)", () => {
   });
 
   test("sale-facebook: cùng hàng rào người chưa xác thực, và không tự tạo đơn", async () => {
+    // Root có sub mà không có judge → lượt 0 là bộ định tuyến LLM ("none" = root trả lời).
     const provider = new ScriptedProvider([
+      { stopReason: "end_turn", content: [{ type: "text", text: "none" }] },
       { stopReason: "end_turn", content: [{ type: "text", text: "dạ" }] },
     ]);
     const registry = buildAgentRegistry(agentDeps(provider));
     await registry.resolve(AgentType.SaleFacebook).run({ identity: GUEST, history: HISTORY });
-    const system = systemText(provider.seen[0]);
+    const system = systemText(provider.seen[1]);
     expect(system).toContain("CHƯA được xác thực");
     expect(system).toContain("KHÔNG tự tạo đơn");
     // Khách Messenger xưng "mình" → agent từng đáp "Chào bạn, mình đây"; gọi "e" → agent tự chọn "chị".

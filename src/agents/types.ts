@@ -28,6 +28,7 @@ import type { DistillSpec, MemoryRecall, MemoryScope } from "../state/types.ts";
 import type { SkillRegistry } from "../skills/registry.ts";
 import type { ToolFactory } from "../tools/types.ts";
 import type { DocPort } from "../doc/types.ts";
+import type { JudgePort } from "../judge/types.ts";
 import type { VisionPort } from "../vision/types.ts";
 // Nhập THẲNG từ meter.ts, không qua usage/index.ts: index kéo theo budget.ts, mà budget.ts đọc
 // AgentType từ chính file này → vòng lặp import.
@@ -117,6 +118,12 @@ export interface AgentDeps {
   readonly retailPricing?: RetailPricingPort;
   /** Cổng GHI SỐ KIỂM KHO cho tool `ghi_ton_kho`. undefined = chưa nối → tool trả lỗi nghiệp vụ. */
   readonly inventoryCount?: InventoryCountPort;
+  /**
+   * Model PHÁN QUYẾT (Jev) cho root khai `subRouting`: chọn sub bằng một câu hỏi `choice` có phân
+   * phối xác suất thay cho lượt LLM sinh tên. undefined = thiếu JEV_API_KEY → root đó rơi về bộ
+   * định tuyến LLM như cũ, không chặn boot.
+   */
+  readonly judge?: JudgePort;
 }
 
 export interface AgentRunInput {
@@ -207,6 +214,21 @@ export interface SubAgent {
 }
 
 /**
+ * Định tuyến sub bằng model phán quyết. Root là một LỰA CHỌN THẬT có mô tả, không phải "none":
+ * tài liệu Jev ghi option "none of the above" chấm kém, mà đường root lại là đường của phần lớn
+ * tin (việc chính của kênh) — nó cần được mô tả rõ như mọi nhánh.
+ */
+export interface SubRoutingSpec {
+  /** Nhánh "root tự trả lời". Tên không được trùng tên sub nào. */
+  readonly rootRoute: { readonly name: string; readonly description: string };
+  /**
+   * Xác suất tối thiểu của SUB được chọn; thấp hơn → root. Root là đường an toàn: định tuyến sai
+   * sang sub là trả lời bằng prompt khác, còn về root thì tệ nhất là thiếu luật chuyên sâu.
+   */
+  readonly minProbability: number;
+}
+
+/**
  * Luật câu trả lời kiểm được BẰNG CODE, chạy trên bản model soạn xong, trước khi gửi. Luật nằm ở
  * prompt thì model vẫn có lúc quên, và mỗi lần tái phát lại phải sửa rải rác skill + tool +
  * prompt. Check bắt chắc chắn, rồi nhắn model sửa đúng chỗ (xem loop.ts).
@@ -243,6 +265,11 @@ export interface RootAgentProfile {
   readonly mcpServers?: readonly string[];
   /** Rỗng/thiếu = root tự xử lý mọi lượt, KHÔNG tốn lượt LLM định tuyến nào. */
   readonly subAgents?: readonly SubAgent[];
+  /**
+   * Chọn sub bằng model phán quyết (runtime/judge-router.ts) thay cho lượt LLM. Thiếu = bộ định
+   * tuyến LLM như cũ. Chỉ có tác dụng khi `subAgents` không rỗng và bootstrap nối `judge`.
+   */
+  readonly subRouting?: SubRoutingSpec;
   /**
    * Phễu PROACTIVE (src/proactive/): nhặt câu hỏi trong nhóm không mention agent mà không ai
    * trả lời. Thiếu = agent KHÔNG dùng phễu — mặc định đóng, giống `mcpServers`. Mỗi agent tự

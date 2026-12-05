@@ -12,6 +12,7 @@ import type { Identity } from "../../flash-command/types.ts";
 import { buildToolRegistry, mcpToolFactories } from "../../tools/index.ts";
 import type { ToolFactory } from "../../tools/types.ts";
 import type { DistillSpec } from "../../state/types.ts";
+import { chooseSubAgentByJudge } from "./judge-router.ts";
 import { chooseSubAgent } from "./sub-router.ts";
 import { runAgentLoop } from "./loop.ts";
 import { isUnclearOpening } from "./unclear-opening.ts";
@@ -130,6 +131,19 @@ class ProfileRootAgent implements RootAgent {
   ): Promise<{ prompt: string; tools: readonly ToolFactory[] }> {
     const subAgents = this.profile.subAgents ?? [];
     if (subAgents.length === 0) return this.profile;
+
+    const routing = this.profile.subRouting;
+    if (routing !== undefined && this.deps.judge !== undefined) {
+      const sub = await chooseSubAgentByJudge({
+        judge: this.deps.judge,
+        spec: routing,
+        subAgents,
+        history: input.history,
+        agentType: this.agentType,
+        signal: input.signal,
+      });
+      return sub ?? this.profile;
+    }
 
     const sub = await chooseSubAgent({
       provider: this.deps.provider,

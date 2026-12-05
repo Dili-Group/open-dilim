@@ -12,7 +12,7 @@ import {
   NO_STOP_ADVICE,
 } from "./reply-checks.ts";
 import { customerProfile } from "./roots/customer.ts";
-import { saleFacebookProfile } from "./roots/sale-facebook.ts";
+import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
 import { xacNhanProfile } from "./roots/xac-nhan.ts";
 
 describe("NO_DOCTOR_MENTION", () => {

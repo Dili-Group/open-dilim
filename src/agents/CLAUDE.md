@@ -79,5 +79,11 @@ roots/
   Hiện KHÔNG chạy loop lồng loop: chọn xong thì sub là người trả lời. Không sub nào khớp →
   root tự trả lời.
 
-Hiện tại: 5 root, 0 sub → `sub-router.ts` chưa bao giờ được gọi (`build-agent.ts` thấy mảng
-rỗng là return ngay, không tốn lượt LLM nào).
+Hai bộ chọn sub:
+- `runtime/judge-router.ts` — root khai `subRouting` + bootstrap có `JEV_API_KEY`: một câu hỏi
+  `choice` cho Jev, root là một lựa chọn có mô tả (đứng đầu), code quyết theo ngưỡng xác suất.
+  Jev hỏng → root trả lời. Đổi mô tả nhánh/ngưỡng/bản Jev → chạy lại eval của root đó trước.
+- `runtime/sub-router.ts` — còn lại: một lượt LLM trả tên hoặc `none`.
+
+Hiện tại chỉ `sale-facebook` có sub (`chao-hoi`, `ngoai-pham-vi`, `khieu-nai`; khai thác nhu cầu
+ở root). Đo: `bun run src/agents/roots/sale-facebook/route-eval.ts`.
