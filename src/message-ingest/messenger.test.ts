@@ -230,7 +230,19 @@ function echo(message: Record<string, unknown>) {
 describe("parseMessengerHumanReplies", () => {
   test("echo không mang dấu agent → người gõ từ inbox page", () => {
     const out = parseMessengerHumanReplies("meta", PAGE_ID, webhook(echo({ mid: "e1", text: "chị ơi em gọi lại nhé" })));
-    expect(out).toEqual([{ channel: "meta", threadId: PSID }]);
+    expect(out).toEqual([
+      {
+        channel: "meta",
+        msgId: "e1",
+        conversationId: PSID,
+        senderId: PAGE_ID,
+        isGroup: false,
+        addressedToAgent: false,
+        text: "chị ơi em gọi lại nhé",
+        mentions: [],
+        ts: 1700000000000,
+      },
+    ]);
   });
 
   test("echo mang dấu agent → bỏ", () => {
@@ -249,7 +261,7 @@ describe("parseMessengerHumanReplies", () => {
   });
 });
 
-describe("gateway + Messenger: người tiếp quản → tắt thread", () => {
+describe("gateway + Messenger: người tiếp quản → lưu tin + tắt thread", () => {
   class FakeThreadSettings {
     readonly muted = new Set<string>();
     isReplyEnabled(channel: string, threadId: string): Promise<boolean> {
@@ -269,15 +281,47 @@ describe("gateway + Messenger: người tiếp quản → tắt thread", () => {
 
   function setup(past: readonly HistoryEntry[]) {
     const settings = new FakeThreadSettings();
+    const appended: HistoryEntry[] = [];
+    const logged: Envelope[] = [];
+    const published: Envelope[] = [];
+    const seen = new Set<string>();
     const deps: IngestDeps = {
-      broker: { publish: () => Promise.resolve() },
-      history: { append: () => Promise.resolve() },
-      dedupe: { firstSee: () => Promise.resolve(true), release: () => Promise.resolve() },
+      broker: {
+        publish(envelope) {
+          published.push(envelope);
+          return Promise.resolve();
+        },
+      },
+      history: {
+        append(entry) {
+          appended.push(entry);
+          return Promise.resolve();
+        },
+      },
+      dedupe: {
+        firstSee(channel, msgId) {
+          const key = `${channel}:${msgId}`;
+          if (seen.has(key)) return Promise.resolve(false);
+          seen.add(key);
+          return Promise.resolve(true);
+        },
+        release(channel, msgId) {
+          seen.delete(`${channel}:${msgId}`);
+          return Promise.resolve();
+        },
+      },
+      messageLog: {
+        append(envelope) {
+          logged.push(envelope);
+          return Promise.resolve();
+        },
+      },
       settings,
-      historyLookup: { recent: () => Promise.resolve([...past]) },
+      // Cùng một store như thật: tin vừa ghi cũng đọc lại được.
+      historyLookup: { recent: () => Promise.resolve([...past, ...appended]) },
     };
     const gateway = createGateway(new ChannelFactory().register(ingestor), deps);
-    return { gateway, settings };
+    return { gateway, settings, appended, logged, published };
   }
 
   function post(...messaging: unknown[]) {
@@ -298,9 +342,42 @@ describe("gateway + Messenger: người tiếp quản → tắt thread", () => {
     expect(settings.muted.size).toBe(0);
   });
 
-  test("echo của chính agent → giữ nguyên", async () => {
-    const { gateway, settings } = setup([historyEntry("agent")]);
+  test("echo của chính agent → giữ nguyên, không ghi lại (worker đã ghi)", async () => {
+    const { gateway, settings, appended } = setup([historyEntry("agent")]);
     await gateway.handle(post(echo({ mid: "e1", text: "dạ", metadata: AGENT_MESSAGE_METADATA })));
     expect(settings.muted.size).toBe(0);
+    expect(appended).toHaveLength(0);
+  });
+
+  test("tin nhân viên → history như lời phía page + raw log, không vào queue", async () => {
+    const { gateway, appended, logged, published } = setup([historyEntry("agent")]);
+    await gateway.handle(post(echo({ mid: "e1", text: "em gọi chị nhé" })));
+    expect(appended).toEqual([
+      {
+        conversationId: PSID,
+        msgId: "e1",
+        senderId: PAGE_ID,
+        text: "em gọi chị nhé",
+        isGroup: false,
+        role: "agent",
+        ts: 1700000000000,
+      },
+    ]);
+    expect(logged.map((e) => e.msgId)).toEqual(["e1"]);
+    expect(published).toHaveLength(0);
+  });
+
+  test("agent chưa trả lời → vẫn lưu tin nhân viên, không tắt", async () => {
+    const { gateway, settings, appended } = setup([historyEntry("user")]);
+    await gateway.handle(post(echo({ mid: "e1", text: "Cảm ơn bạn đã nhắn tin" })));
+    expect(appended.map((e) => e.msgId)).toEqual(["e1"]);
+    expect(settings.muted.size).toBe(0);
+  });
+
+  test("Meta gửi lại cùng echo → không lưu trùng", async () => {
+    const { gateway, appended } = setup([historyEntry("agent")]);
+    await gateway.handle(post(echo({ mid: "e1", text: "a" })));
+    await gateway.handle(post(echo({ mid: "e1", text: "a" })));
+    expect(appended).toHaveLength(1);
   });
 });

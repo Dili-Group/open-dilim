@@ -18,7 +18,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { MessengerChannelConfig } from "../../config.ts";
 import { AGENT_MESSAGE_METADATA } from "../../broadcast/messenger.ts";
-import type { HumanReply, Ingestor, ParsedMessage } from "../ingestor.ts";
+import type { Ingestor, ParsedMessage } from "../ingestor.ts";
 import { isDocAttachment, isRecord, readHttpUrl, readString, readTs } from "./payload.ts";
 
 const PAGE_OBJECT = "page";
@@ -48,7 +48,7 @@ export class MessengerIngestor implements Ingestor {
     return parseMessengerPayload(this.channel, this.config.agentUid, payload);
   }
 
-  parseHumanReplies(payload: unknown): HumanReply[] {
+  parseHumanReplies(payload: unknown): ParsedMessage[] {
     return parseMessengerHumanReplies(this.channel, this.config.agentUid, payload);
   }
 
@@ -81,23 +81,42 @@ export function parseMessengerPayload(
 /**
  * Echo tin page gửi cho khách mà KHÔNG mang dấu agent → người gõ từ inbox page. Echo của agent
  * mang dấu → bỏ. Thread = PSID khách (`recipient` của echo), khớp `conversationId` lúc khách nhắn.
+ * Người gửi = page: webhook không cho biết nhân viên nào gõ.
  */
 export function parseMessengerHumanReplies(
   channel: string,
   pageId: string,
   payload: unknown,
-): HumanReply[] {
-  const out: HumanReply[] = [];
+): ParsedMessage[] {
+  const out: ParsedMessage[] = [];
   for (const event of messagingEvents(payload)) {
     if (!isRecord(event) || !isRecord(event.sender) || !isRecord(event.recipient)) continue;
     if (readString(event.sender.id) !== pageId) continue;
     const threadId = readString(event.recipient.id);
     const message = event.message;
-    if (threadId === null || !isRecord(message) || message.is_echo !== true) continue;
+    if (threadId === null || !isEcho(message)) continue;
     if (message.metadata === AGENT_MESSAGE_METADATA) continue;
-    out.push({ channel, threadId });
+    const content = readMessage(message);
+    if (content === null) continue;
+    out.push({
+      channel,
+      msgId: content.msgId,
+      conversationId: threadId,
+      senderId: pageId,
+      ...(content.imageUrl === undefined ? {} : { imageUrl: content.imageUrl }),
+      ...(content.fileUrl === undefined ? {} : { fileUrl: content.fileUrl }),
+      isGroup: false,
+      addressedToAgent: false,
+      text: content.text,
+      mentions: [],
+      ts: readTs(event.timestamp),
+    });
   }
   return out;
+}
+
+function isEcho(message: unknown): message is Record<string, unknown> {
+  return isRecord(message) && message.is_echo === true;
 }
 
 /** 1 webhook gói nhiều entry, mỗi entry nhiều event → phẳng. Shape lạ → []. */
@@ -118,6 +137,8 @@ function parseEvent(channel: string, pageId: string, event: unknown): ParsedMess
   if (senderId === null) return null;
   if (readString(event.recipient.id) !== pageId) return null;
 
+  // Echo không bao giờ là tin cho agent — tin người gõ từ page đi `parseMessengerHumanReplies`.
+  if (isEcho(event.message)) return null;
   const content = readMessage(event.message) ?? readPostback(event.postback);
   if (content === null) return null;
 
@@ -147,7 +168,7 @@ interface Content {
 }
 
 function readMessage(message: unknown): Content | null {
-  if (!isRecord(message) || message.is_echo === true) return null;
+  if (!isRecord(message)) return null;
   const msgId = readString(message.mid);
   if (msgId === null) return null;
 

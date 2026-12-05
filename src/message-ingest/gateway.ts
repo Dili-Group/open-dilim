@@ -11,12 +11,7 @@ import type { Envelope, HistoryEntry } from "../types/index.ts";
 import { isRecord } from "./adapters/payload.ts";
 import type { IngestDeps } from "./deps.ts";
 import type { ChannelFactory } from "./factory.ts";
-import {
-  isSupersedable,
-  type HumanReply,
-  type Ingestor,
-  type ParsedMessage,
-} from "./ingestor.ts";
+import { isSupersedable, type Ingestor, type ParsedMessage } from "./ingestor.ts";
 
 const WEBHOOK_PREFIX = "/webhook/";
 /** Soi trọn bộ đệm history (state/session.ts giữ tối đa 40 lượt) tìm lượt agent đã trả lời. */
@@ -59,7 +54,7 @@ export function createGateway(factory: ChannelFactory, deps: IngestDeps) {
     }
 
     let messages: ParsedMessage[];
-    let humanReplies: HumanReply[];
+    let humanReplies: ParsedMessage[];
     try {
       messages = ingestor.parse(payload);
       humanReplies = ingestor.parseHumanReplies?.(payload) ?? [];
@@ -178,26 +173,47 @@ async function processMessage(deps: IngestDeps, msg: ParsedMessage): Promise<boo
 }
 
 /**
- * Người nhắn khách thẳng từ tài khoản kênh trong thread agent ĐÃ trả lời → tắt reply thread đó:
- * người đã tiếp quản, agent nói tiếp là chen ngang. Thread agent chưa trả lời thì để nguyên — tin
- * tự động của platform (chào khách lần đầu) cũng đi đường này. Bật lại qua `/webhook/:channel/setting`.
+ * Tin người (nhân viên) gõ thẳng từ tài khoản kênh. Lưu vào history như lời phía kênh
+ * (`role:"agent"`): bật lại thread thì agent biết nhân viên đã nói gì, không hỏi lại hay nói ngược.
+ * Ghi cả raw log, không vào queue.
  *
- * true = xong (kể cả không cần tắt). false = lỗi → 5xx để kênh gửi lại; tắt lại lần nữa vô hại.
+ * Thread agent ĐÃ trả lời → tắt reply: người đã tiếp quản, agent nói tiếp là chen ngang. Thread agent
+ * chưa trả lời thì để nguyên — tin tự động của platform (chào khách lần đầu) cũng đi đường này.
+ * Bật lại qua `/webhook/:channel/setting`.
+ *
+ * true = xong (kể cả trùng bị bỏ). false = lỗi → 5xx để kênh gửi lại (đã nhả dedupe).
  */
-async function handleHumanReply(deps: IngestDeps, reply: HumanReply): Promise<boolean> {
-  const { settings, historyLookup } = deps;
-  if (settings === undefined || historyLookup === undefined) return true;
+async function handleHumanReply(deps: IngestDeps, msg: ParsedMessage): Promise<boolean> {
+  const envelope: Envelope = { ...msg, source: "channel" };
   try {
-    const history = await historyLookup.recent(reply.threadId, AGENT_REPLY_LOOKBACK_TURNS);
-    if (!history.some((entry) => entry.role === "agent")) return true;
-    await settings.setReplyEnabled(reply.channel, reply.threadId, false);
-    console.info(`[ingest:${reply.channel}] người tiếp quản thread → tắt reply`);
+    const first = await deps.dedupe.firstSee(msg.channel, msg.msgId);
+    if (!first) return true;
+    try {
+      const { settings } = deps;
+      // Soi TRƯỚC khi ghi: tin này lưu với role "agent", ghi trước thì luôn tự thấy chính nó.
+      const takeover = settings !== undefined && (await hasAgentReplied(deps, envelope));
+      await deps.history.append({ ...toHistoryEntry(envelope), role: "agent" });
+      if (settings !== undefined && takeover) {
+        await settings.setReplyEnabled(envelope.channel, envelope.conversationId, false);
+        console.info(`[ingest:${envelope.channel}] người tiếp quản thread → tắt reply`);
+      }
+      await logMessage(deps, envelope);
+    } catch (err) {
+      await deps.dedupe.release(msg.channel, msg.msgId);
+      throw err;
+    }
     return true;
   } catch (err) {
-    console.error(`[ingest:${reply.channel}] tắt thread khi người tiếp quản lỗi:`, err);
-    captureError(err, "ingest.human_reply", { channel: reply.channel });
+    console.error(`[ingest:${msg.channel}] xử lý tin người tiếp quản ${msg.msgId} lỗi:`, err);
+    captureError(err, "ingest.human_reply", { channel: msg.channel, msgId: msg.msgId });
     return false;
   }
+}
+
+async function hasAgentReplied(deps: IngestDeps, envelope: Envelope): Promise<boolean> {
+  if (deps.historyLookup === undefined) return false;
+  const history = await deps.historyLookup.recent(envelope.conversationId, AGENT_REPLY_LOOKBACK_TURNS);
+  return history.some((entry) => entry.role === "agent");
 }
 
 async function isReplyEnabled(deps: IngestDeps, envelope: Envelope): Promise<boolean> {

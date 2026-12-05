@@ -34,13 +34,6 @@ export function isSupersedable(envelope: Envelope): boolean {
 /** Phần adapter parse ra. Chỉ `source` (=channel) do gateway gắn khi dựng Envelope. */
 export type ParsedMessage = Omit<Envelope, "source">;
 
-/** Một tin NGƯỜI (nhân viên) gửi cho khách thẳng từ tài khoản của kênh — không qua agent. */
-export interface HumanReply {
-  readonly channel: string;
-  /** Thread của khách — cùng giá trị với `conversationId` của tin khách gửi tới. */
-  readonly threadId: string;
-}
-
 export interface Ingestor {
   readonly channel: string;
   /**
@@ -58,11 +51,12 @@ export interface Ingestor {
   /** Opt-in cho `POST /webhook/:channel/setting` (tắt/bật reply theo thread). Không khai = 404. */
   readonly supportsThreadSettings?: true;
   /**
-   * Tin người gửi từ tài khoản kênh (vd echo Messenger không mang dấu agent). Thread nào agent đã
-   * trả lời mà có người nhảy vào → gateway tắt reply thread đó để agent không nói chen. Không khai
-   * = kênh không phát hiện được người tiếp quản.
+   * Tin NGƯỜI (nhân viên) gửi cho khách thẳng từ tài khoản kênh, không qua agent (vd echo Messenger
+   * không mang dấu agent). `conversationId` = thread của khách, `senderId` = tài khoản kênh.
+   * Gateway lưu vào history như lời phía kênh, và thread nào agent đã trả lời thì tắt reply để
+   * agent không nói chen. Không khai = kênh không phát hiện được người tiếp quản.
    */
-  parseHumanReplies?(payload: unknown): HumanReply[];
+  parseHumanReplies?(payload: unknown): ParsedMessage[];
 }
 
 /**
