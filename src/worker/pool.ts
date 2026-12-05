@@ -46,17 +46,21 @@ async function workerLoop(
     // Đặt TRONG lock: đồng hồ chỉ tính lúc thật sự xử lý, không tính lúc xếp hàng sau lượt trước —
     // nếu không, một phòng dồn tin là cả hàng chờ hết hạn oan rồi đi DLQ.
     const result = await lock.run(envelope.conversationId, async (): Promise<AgentResult> => {
-      const turnSignal = AbortSignal.any([signal, AbortSignal.timeout(deps.turnTimeoutMs)]);
-      // Gom tin gửi liên tiếp (burst.ts): chờ một nhịp rồi soi vạch — có tin mới hơn thì lượt này
-      // thôi, tin đó trả lời thay và đã đọc được tin này trong history. Đặt TRONG lock để cửa sổ
-      // chờ chỉ tính lúc thật tới lượt phòng, và lượt bị bỏ nhả lock ngay cho tin kế.
-      if (await isSuperseded(deps.turns, envelope, turnSignal, deps.burstWindowMs)) {
+      // Gom tin gửi liên tiếp (burst.ts): chờ cửa sổ của kênh, soi vạch — có tin mới hơn thì lượt
+      // này thôi, tin đó trả lời thay và đã đọc được tin này trong history. Đặt TRONG lock để cửa
+      // sổ chờ chỉ tính lúc thật tới lượt phòng, và lượt bị bỏ nhả lock ngay cho tin kế.
+      //
+      // Cửa sổ chỉ nghe shutdown; deadline lượt bắt đầu SAU cửa sổ — kênh đặt cửa sổ dài không
+      // được ăn vào thời gian dành cho LLM.
+      const windowMs = deps.burstWindows?.get(envelope.channel) ?? deps.burstWindowMs;
+      if (await isSuperseded(deps.turns, envelope, signal, windowMs)) {
         // Lượt bị bỏ KHÔNG đi qua handler nên không có dòng thời gian nào — nếu không log ở đây thì
         // tin biến mất khỏi log mà không ai biết vì sao.
         // eslint-disable-next-line no-console
         console.log(`[worker] bỏ lượt ${envelope.msgId} phòng ${envelope.conversationId}: có tin mới hơn`);
         return { status: "ignored", reason: "superseded" };
       }
+      const turnSignal = AbortSignal.any([signal, AbortSignal.timeout(deps.turnTimeoutMs)]);
       return handleEnvelope(deps, envelope, turnSignal);
     });
     // failed = hỏng hạ tầng/LLM (DB chết, kênh chết) → KHÔNG ack, để broker giao lại; lặp hoài

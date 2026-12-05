@@ -382,6 +382,30 @@ describe("isSuperseded — gom tin gửi liên tiếp", () => {
     expect(await isSuperseded(broken, makeEnvelope(), undefined, WINDOW)).toBe(false);
   });
 
+  test("đã có tin mới hơn → bỏ ngay ở nhịp soi đầu, không ngồi hết cửa sổ dài", async () => {
+    const turns = new FakeTurnMarker();
+    turns.mark("zalo", "c1", 200);
+    const started = Date.now();
+    expect(await isSuperseded(turns, makeEnvelope({ ts: 100 }), undefined, 10_000, 5)).toBe(true);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
+  test("tin mới tới GIỮA cửa sổ → bỏ lượt", async () => {
+    const turns = new FakeTurnMarker();
+    turns.mark("zalo", "c1", 100);
+    const pending = isSuperseded(turns, makeEnvelope({ ts: 100 }), undefined, 500, 5);
+    await delay(30);
+    turns.mark("zalo", "c1", 200);
+    expect(await pending).toBe(true);
+  });
+
+  test("hết cửa sổ không có tin mới → chạy, và đã soi nhiều nhịp", async () => {
+    const turns = new FakeTurnMarker();
+    turns.mark("zalo", "c1", 100);
+    expect(await isSuperseded(turns, makeEnvelope({ ts: 100 }), undefined, 40, 5)).toBe(false);
+    expect(turns.reads.length).toBeGreaterThan(1);
+  });
+
   test("abort giữa cửa sổ → KHÔNG bỏ lượt (để lượt hỏng đúng chỗ, không ack mất tin)", async () => {
     const turns = new FakeTurnMarker();
     turns.mark("zalo", "c1", 999);
@@ -446,6 +470,69 @@ describe("startWorkers — gom tin gửi liên tiếp", () => {
     await workers.stop();
 
     expect(broadcaster.sent).toHaveLength(1);
+  });
+});
+
+/** Trả lời ngay, trừ khi signal lượt đã abort (deadline hết) — như SDK thật huỷ request. */
+class AbortAwareProvider implements LLMProvider {
+  readonly name = "abort-aware";
+  chat(_req: ChatRequest, signal?: AbortSignal): Promise<ChatResult> {
+    if (signal?.aborted === true) return Promise.reject(new Error("aborted"));
+    return Promise.resolve({ stopReason: "end_turn", content: [{ type: "text", text: "dạ" }], usage: EMPTY_USAGE });
+  }
+}
+
+describe("startWorkers — cửa sổ gom theo kênh", () => {
+  function startOne(turns: FakeTurnMarker, extra: { burstWindowMs?: number; burstWindows?: ReadonlyMap<string, number>; turnTimeoutMs: number }) {
+    const history = new MemoryHistoryStore();
+    const broadcaster = new CapturingBroadcaster();
+    const broker = new MemoryBroker();
+    const workers = startWorkers({
+      history,
+      historyWriter: history,
+      flash: flashRegistry,
+      identityRepo: NOOP_REPO,
+      ops: NOOP_OPS,
+      jobs: NOOP_JOBS,
+      identity: new FakeResolver({ role: "guest", senderId: "u1" }),
+      agents: buildAgentRegistry({ provider: new AbortAwareProvider(), config: CFG, skills: SKILLS }),
+      broadcaster,
+      typing: TYPING,
+      broker,
+      workerCount: 1,
+      turns,
+      ...extra,
+    });
+    return { history, broadcaster, broker, workers };
+  }
+
+  test("cửa sổ riêng của kênh thắng mặc định", async () => {
+    const turns = new FakeTurnMarker();
+    turns.mark("zalo", "c1", 100);
+    const { history, broadcaster, broker, workers } = startOne(turns, {
+      burstWindowMs: 60_000,
+      burstWindows: new Map([["zalo", 5]]),
+      turnTimeoutMs: 30_000,
+    });
+    await history.append({ conversationId: "c1", msgId: "m1", senderId: "u1", text: "alo", isGroup: false, role: "user", ts: 100 });
+
+    await broker.publish(makeEnvelope({ msgId: "m1", text: "alo", ts: 100 }));
+    await waitFor(() => broadcaster.sent.length === 1);
+    await workers.stop();
+  });
+
+  test("cửa sổ dài hơn deadline lượt → lượt vẫn chạy (deadline tính SAU cửa sổ)", async () => {
+    const turns = new FakeTurnMarker();
+    turns.mark("zalo", "c1", 100);
+    const { history, broadcaster, broker, workers } = startOne(turns, {
+      burstWindows: new Map([["zalo", 150]]),
+      turnTimeoutMs: 100,
+    });
+    await history.append({ conversationId: "c1", msgId: "m1", senderId: "u1", text: "alo", isGroup: false, role: "user", ts: 100 });
+
+    await broker.publish(makeEnvelope({ msgId: "m1", text: "alo", ts: 100 }));
+    await waitFor(() => broadcaster.sent.length === 1);
+    await workers.stop();
   });
 });
 

@@ -96,7 +96,7 @@ import {
 import { JevJudge } from "../judge/index.ts";
 import { SqlJobRepo, startScheduler } from "../scheduler/index.ts";
 import { checkInfra, loadConfig } from "./env.ts";
-import { OPERATIONS_CHANNEL } from "../config.ts";
+import { OPERATIONS_CHANNEL, type BaseChannelConfig } from "../config.ts";
 import { type RunningSystem, type Services } from "./container.ts";
 
 /**
@@ -500,6 +500,7 @@ export async function start(): Promise<RunningSystem> {
     turnTimeoutMs: services.config.turnTimeoutMs,
     // Gom tin gửi liên tiếp: CÙNG vạch mà ingest nâng (services.ingestDeps.turns).
     turns: services.turns,
+    burstWindows: burstWindowsByChannel(services.config.channels),
     turnHooks: services.turnHooks,
   });
 
@@ -580,6 +581,17 @@ export async function start(): Promise<RunningSystem> {
 
 export { bootstrap as default };
 export type { RunningSystem, Services } from "./container.ts";
+
+/** Kênh nào khai `<PREFIX>_BURST_WINDOW_MS` → cửa sổ gom riêng; kênh khác dùng mặc định. */
+function burstWindowsByChannel(
+  channels: Readonly<Record<string, BaseChannelConfig | undefined>>,
+): ReadonlyMap<string, number> {
+  const windows = new Map<string, number>();
+  for (const [channel, channelConfig] of Object.entries(channels)) {
+    if (channelConfig?.burstWindowMs !== undefined) windows.set(channel, channelConfig.burstWindowMs);
+  }
+  return windows;
+}
 
 /**
  * Skill khai `agents:` một tên không có root agent nào → skill đó VÔ HÌNH với mọi agent, và không

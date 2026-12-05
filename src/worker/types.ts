@@ -151,4 +151,6 @@ export interface WorkerPoolDeps extends WorkerContext {
   readonly turns?: LatestTurnReader;
   /** Cửa sổ chờ tin kế (ms). undefined = `BURST_WINDOW_MS`. */
   readonly burstWindowMs?: number;
+  /** Cửa sổ riêng theo kênh (`<PREFIX>_BURST_WINDOW_MS`) — thắng `burstWindowMs`. */
+  readonly burstWindows?: ReadonlyMap<string, number>;
 }

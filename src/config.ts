@@ -47,6 +47,27 @@ export interface BaseChannelConfig {
    * câu trả lời của mình. undefined = chưa đo được id → phễu chỉ guard bằng agentUid.
    */
   readonly selfUid?: string;
+  /**
+   * Cửa sổ gom tin của kênh (ms) — khách im chừng này sau tin cuối thì agent mới trả lời (xem
+   * worker/burst.ts). undefined = mặc định `BURST_WINDOW_MS`. Kênh khách lẻ gõ chậm, hay tách
+   * một ý thành nhiều tin → đặt dài hơn kênh nội bộ.
+   */
+  readonly burstWindowMs?: number;
+}
+
+// Trần cửa sổ gom: lượt đang chờ giữ lock phòng, và khách chờ quá lâu thì tưởng không ai trực.
+const MAX_BURST_WINDOW_MS = 20_000;
+
+/** `<PREFIX>_BURST_WINDOW_MS` (tuỳ chọn). Sai kiểu / ngoài 1..20000 → throw (fail fast). */
+function burstWindowEnv(prefix: string): { burstWindowMs?: number } {
+  const name = `${prefix}_BURST_WINDOW_MS`;
+  const raw = optional(name);
+  if (raw === undefined) return {};
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0 || parsed > MAX_BURST_WINDOW_MS) {
+    throw new Error(`Invalid env ${name}=${raw}. Expected integer 1-${MAX_BURST_WINDOW_MS} (ms).`);
+  }
+  return { burstWindowMs: parsed };
 }
 
 /**
@@ -80,6 +101,7 @@ function zaloChannel(prefix: string): ZaloChannelConfig | undefined {
     ...(selfUid === undefined ? {} : { selfUid }),
     webhookSecret,
     bridge: zaloBridge(prefix),
+    ...burstWindowEnv(prefix),
   };
 }
 
@@ -123,6 +145,7 @@ function zaloOaChannel(prefix: string): ZaloOaChannelConfig | undefined {
     appId,
     oaSecretKey,
     ...(tokenUrl === undefined ? {} : { tokenUrl }),
+    ...burstWindowEnv(prefix),
   };
 }
 
@@ -175,6 +198,7 @@ function messengerChannel(prefix: string): MessengerChannelConfig | undefined {
     ...(pageAccessToken === undefined ? {} : { pageAccessToken }),
     profileGender: boolEnv(`${prefix}_PROFILE_GENDER`, false),
     profileAvatar: boolEnv(`${prefix}_PROFILE_AVATAR`, false),
+    ...burstWindowEnv(prefix),
   };
 }
 

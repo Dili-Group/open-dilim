@@ -20,8 +20,15 @@ import type { LatestTurnReader } from "./types.ts";
 export const BURST_WINDOW_MS = 1_200;
 
 /**
- * Chờ hết cửa sổ burst rồi soi vạch. true = phòng đã có tin mới hơn → BỎ lượt này; tin mới sẽ trả
- * lời thay, và history của nó đã gồm cả tin này.
+ * Nhịp soi vạch trong cửa sổ. Soi giữa chừng để lượt bị đè nhả lock NGAY, không ngồi hết cửa sổ:
+ * nếu không, cửa sổ dài (kênh khách lẻ đặt vài giây) cộng dồn theo số tin — 3 tin × 5s = khách chờ
+ * 15s. Soi sớm thì khách chỉ chờ đúng một cửa sổ tính từ tin CUỐI.
+ */
+export const BURST_POLL_MS = 300;
+
+/**
+ * Chờ trong cửa sổ burst, soi vạch mỗi nhịp. true = phòng đã có tin mới hơn → BỎ lượt này; tin
+ * mới sẽ trả lời thay, và history của nó đã gồm cả tin này. Hết cửa sổ mà không có tin mới → false.
  *
  * Trả false ở mọi trường hợp không chắc (chưa nối cổng vạch, tin không được phép gom, vạch bằng
  * tuổi, đọc vạch lỗi, đang shutdown): thà trả lời hai lần còn hơn im lặng.
@@ -31,19 +38,30 @@ export async function isSuperseded(
   envelope: Envelope,
   signal?: AbortSignal,
   windowMs: number = BURST_WINDOW_MS,
+  pollMs: number = BURST_POLL_MS,
 ): Promise<boolean> {
   if (turns === undefined || !isSupersedable(envelope)) return false;
-  await sleep(windowMs, signal);
-  // Abort giữa cửa sổ = shutdown/hết deadline: để handleEnvelope hỏng đúng chỗ của nó (→ retry),
-  // đừng nhân đây mà ack mất tin.
-  if (signal?.aborted === true) return false;
+  const deadline = Date.now() + windowMs;
+  for (;;) {
+    await sleep(Math.min(pollMs, Math.max(deadline - Date.now(), 0)), signal);
+    // Abort giữa cửa sổ = shutdown/hết deadline: để handleEnvelope hỏng đúng chỗ của nó (→ retry),
+    // đừng nhân đây mà ack mất tin.
+    if (signal?.aborted === true) return false;
+    const newer = await hasNewerTurn(turns, envelope);
+    if (newer !== false) return newer === true;
+    if (Date.now() >= deadline) return false;
+  }
+}
+
+/** true/false = vạch nói có/không có tin mới hơn. undefined = đọc vạch lỗi → không bỏ ai. */
+async function hasNewerTurn(turns: LatestTurnReader, envelope: Envelope): Promise<boolean | undefined> {
   try {
     const latestTs = await turns.latestTs(envelope.channel, envelope.conversationId);
     // So sánh NGẶT: vạch bằng tuổi tin này (thường là chính nó) thì lượt này phải chạy.
     return latestTs !== undefined && latestTs > envelope.ts;
   } catch (err) {
     console.error("[burst] đọc vạch tin mới nhất lỗi, chạy tiếp lượt:", err);
-    return false;
+    return undefined;
   }
 }
 
