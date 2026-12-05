@@ -1227,6 +1227,10 @@ describe("handleEnvelope", () => {
     class RecordingProvider implements LLMProvider {
       readonly name = "recording";
       readonly requests: ChatRequest[] = [];
+      /** Root có sub thì request đầu là bộ định tuyến; lượt của agent trả lời luôn là request cuối. */
+      agentRequest(): string {
+        return JSON.stringify(this.requests.at(-1));
+      }
       chat(req: ChatRequest): Promise<ChatResult> {
         this.requests.push(req);
         return Promise.resolve({
@@ -1263,7 +1267,7 @@ describe("handleEnvelope", () => {
       const result = await handleEnvelope({ ...ctx, turnHooks: hooks }, makeEnvelope({ channel: "meta" }));
 
       expect(result.status).toBe("reply");
-      const seen = JSON.stringify(provider.requests[0]);
+      const seen = provider.agentRequest();
       expect(seen).toContain("Giới tính theo hồ sơ tự khai: nữ.");
       expect(seen).toContain("- u1 - Lan Nguyễn (gọi: chị Lan) - guest]");
     });
@@ -1280,7 +1284,7 @@ describe("handleEnvelope", () => {
 
       expect(result).toEqual({ status: "reply", text: "dạ" });
       expect(broadcaster.sent).toHaveLength(1);
-      expect(JSON.stringify(provider.requests[0])).not.toContain("Giới tính theo hồ sơ tự khai: ");
+      expect(provider.agentRequest()).not.toContain("Giới tính theo hồ sơ tự khai: ");
     });
 
     test("hook chỉ chạy cho kênh của nó", async () => {
