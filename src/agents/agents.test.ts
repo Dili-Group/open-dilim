@@ -23,6 +23,8 @@ import { buildAgentRegistry } from "./registry.ts";
 import { customerProfile } from "./roots/customer.ts";
 import { saleFacebookProfile } from "./roots/sale-facebook/index.ts";
 import { chaoHoiSub } from "./roots/sale-facebook/subs/chao-hoi.ts";
+import { hopTacSub } from "./roots/sale-facebook/subs/hop-tac.ts";
+import { SALE_FACEBOOK_PROMPT } from "./prompts.ts";
 import { tuVanSanPhamSub } from "./roots/sale-facebook/subs/tu-van-san-pham.ts";
 import { buildRootAgent } from "./runtime/build-agent.ts";
 import { resolveAgentType } from "./router.ts";
@@ -441,10 +443,21 @@ describe("agent customer (Official Account)", () => {
     expect(system).toContain("luôn kèm giá chia theo ngày");
   });
 
-  test("sale-facebook chào hỏi: chào lại rồi vào câu khai thác một, không hỏi cần hỗ trợ gì", () => {
+  test("sale-facebook chào hỏi: chào lại rồi hỏi câu chọn hướng, không hỏi cần hỗ trợ gì", () => {
     // Lọt ra Messenger (05/12/2026), khách chỉ chào: "Chào chị Trang ạ, chị cần em hỗ trợ gì không ạ?"
-    expect(chaoHoiSub.prompt).toContain("Hiện tại anh/chị đang gặp tình trạng sức");
+    // Chốt 12/12/2026: Page có thêm khách hợp tác kinh doanh → mở bằng câu chọn hướng, không hỏi bệnh.
+    expect(chaoHoiSub.prompt).toContain("cần tư vấn sản phẩm cho sức khỏe, hay muốn tìm hiểu hợp tác");
     expect(chaoHoiSub.prompt).not.toContain("anh/chị cần em hỗ trợ gì ạ");
+  });
+
+  test("sale-facebook hợp tác: khai thác theo skill đối tác, không hỏi sức khỏe, không cầm tool giá", () => {
+    expect(hopTacSub.prompt).toContain("`khai-thac-doi-tac`");
+    expect(hopTacSub.prompt).toContain("KHÔNG hỏi tình trạng sức khỏe");
+    const names = hopTacSub.tools.map((factory) => factory(toolCtx()).name);
+    expect(names).not.toContain("xem_gia_niem_yet");
+    expect(names).not.toContain("tra_gia_le");
+    // Root trỏ được tới luồng hợp tác: tin hợp tác mà định tuyến không chắc vẫn rơi về root.
+    expect(SALE_FACEBOOK_PROMPT).toContain("`khai-thac-doi-tac`");
   });
 
   test("sale-facebook: chỉ có giá lẻ niêm yết, không có tool ra giá combo/ưu đãi", () => {

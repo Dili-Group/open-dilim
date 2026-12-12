@@ -11,7 +11,7 @@
 // không có đường ghi — nằm trong hội thoại, nhân viên đọc trên inbox Page.
 //
 // ROOT = KHAI THÁC NHU CẦU (việc chính của kênh). Sub cho việc tách riêng: xã giao thuần, ngoài phạm
-// vi, khiếu nại, tư vấn sản phẩm. Khai thác không tách thành sub: router trượt (hỏng, xác suất
+// vi, khiếu nại, tư vấn sản phẩm, hợp tác kinh doanh (khách B2B cùng Page, chốt 12/12/2026). Khai thác không tách thành sub: router trượt (hỏng, xác suất
 // thấp, tin chỉ có ảnh) đều rơi về root, nên root vẫn phải biết khai thác — tách ra là viết cùng
 // luật ở hai nơi.
 
@@ -28,6 +28,7 @@ import {
 } from "../../reply-checks.ts";
 import { AgentType, type RootAgentProfile, type SubRoutingSpec } from "../../types.ts";
 import { chaoHoiSub } from "./subs/chao-hoi.ts";
+import { hopTacSub } from "./subs/hop-tac.ts";
 import { khieuNaiSub } from "./subs/khieu-nai.ts";
 import { ngoaiPhamViSub } from "./subs/ngoai-pham-vi.ts";
 import { tuVanSanPhamSub } from "./subs/tu-van-san-pham.ts";
@@ -46,7 +47,7 @@ export const SALE_FACEBOOK_ROUTING: SubRoutingSpec = {
       "số điện thoại hay địa chỉ để mua; kể tình trạng sức khỏe hay nhu cầu của mình hoặc người nhà, người thân" +
       "mà chưa hỏi sản phẩm (mỡ máu, hay mệt, mất ngủ, mua cho bố mẹ); nhờ tư vấn chung chung; chào " +
       "kèm hỏi giá ('chào shop, giá bao nhiêu'); gửi số điện thoại hay câu trả lời cho điều trợ lý " +
-      "vừa hỏi khi không phải đang xử lý khiếu nại.",
+      "vừa hỏi khi không phải đang xử lý khiếu nại hay hợp tác kinh doanh.",
   },
   minProbability: 0.6,
 };
@@ -63,7 +64,7 @@ export const saleFacebookProfile: RootAgentProfile = {
   // Phạm vi tìm Drive chốt bằng luật trong skill tu-van-san-pham-dilim, xem cảnh báo ở sub đó.
   tools: [...SALE_FACEBOOK_TOOLS, ...MEDIA_TOOLS, ...LISTED_PRICE_TOOLS],
   mcpServers: ["drive"],
-  subAgents: [chaoHoiSub, ngoaiPhamViSub, khieuNaiSub, tuVanSanPhamSub],
+  subAgents: [chaoHoiSub, ngoaiPhamViSub, khieuNaiSub, tuVanSanPhamSub, hopTacSub],
   subRouting: SALE_FACEBOOK_ROUTING,
   replyChecks: [NO_AD_DISCLAIMER, NO_CASUAL_CLOSING, NO_MEDICAL_ADVICE, NO_CONTRADICT_CONSULTANT, NO_PHU_TRACH, NO_IMAGE_NARRATION, NO_VAGUE_OPENER],
 };

@@ -162,14 +162,14 @@ const VAGUE_OPENER_PATTERN =
   /(?<![\p{L}\p{M}])(?:(?:cần|muốn)\s+(?:em|con)\s+(?:hỗ\s+trợ|giúp(?:\s+đỡ)?|tư\s+vấn)\s+gì(?!\s+thêm)|(?:em|con)\s+(?:có\s+thể\s+)?(?:hỗ\s+trợ|giúp)\s+gì\s+(?:được\s+)?cho)(?![\p{L}\p{M}])/iu;
 
 /**
- * Messenger: khách nhắn page là vì có vấn đề — mở bằng câu khai thác một, không hỏi "cần em hỗ
- * trợ gì" bắt khách tự nghĩ việc. Lọt ra Messenger (05/12/2026), khách chỉ chào: "Chào chị Trang
- * ạ, chị cần em hỗ trợ gì không ạ?"
+ * Messenger: khách nhắn page là vì có việc — mở bằng câu chọn hướng (sức khỏe hay hợp tác), không
+ * hỏi "cần em hỗ trợ gì" bắt khách tự nghĩ việc. Lọt ra Messenger (05/12/2026), khách chỉ chào:
+ * "Chào chị Trang ạ, chị cần em hỗ trợ gì không ạ?"
  */
 export const NO_VAGUE_OPENER: ReplyCheck = {
   name: "no_vague_opener",
   check: (reply) =>
     VAGUE_OPENER_PATTERN.test(normalize(reply))
-      ? "Câu trả lời hỏi khách 'cần em hỗ trợ gì'. Khách nhắn page là vì có vấn đề — thay câu đó bằng câu khai thác kế mà khách chưa trả lời (skill `khai-thac-nhu-cau`); mới vào thì câu một: \"Hiện tại anh/chị đang gặp tình trạng sức khỏe như thế nào ạ?\" (anh/chị thay bằng cách gọi đúng)."
+      ? "Câu trả lời hỏi khách 'cần em hỗ trợ gì'. Khách nhắn page là vì có vấn đề — thay câu đó bằng câu khai thác kế mà khách chưa trả lời (skill `khai-thac-nhu-cau`); khách mới vào, chưa lộ hướng thì câu chọn hướng: \"Anh/chị đang cần tư vấn sản phẩm cho sức khỏe, hay muốn tìm hiểu hợp tác kinh doanh cùng DiLiM ạ?\" (anh/chị thay bằng cách gọi đúng)."
       : undefined,
 };

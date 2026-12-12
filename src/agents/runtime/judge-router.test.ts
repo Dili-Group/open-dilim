@@ -221,8 +221,8 @@ describe("buildRootAgent + subRouting", () => {
 describe("sale-facebook: khai báo định tuyến", () => {
   const subs = saleFacebookProfile.subAgents ?? [];
 
-  test("bốn sub: xã giao, ngoài phạm vi, khiếu nại, tư vấn sản phẩm — khai thác ở root", () => {
-    expect(subs.map((sub) => sub.name)).toEqual(["chao-hoi", "ngoai-pham-vi", "khieu-nai", "tu-van-san-pham"]);
+  test("năm sub: xã giao, ngoài phạm vi, khiếu nại, tư vấn sản phẩm, hợp tác — khai thác ở root", () => {
+    expect(subs.map((sub) => sub.name)).toEqual(["chao-hoi", "ngoai-pham-vi", "khieu-nai", "tu-van-san-pham", "hop-tac"]);
     expect(saleFacebookProfile.subRouting?.rootRoute.name).toBe("khai-thac");
   });
 

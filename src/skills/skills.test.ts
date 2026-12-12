@@ -32,6 +32,7 @@ describe("registry (defs thật)", () => {
       "huong-dan",
       "khach-bao-hang-loi",
       "khach-hay-hoi",
+      "khai-thac-doi-tac",
       "khai-thac-nhu-cau",
       "kiem-tra-gia-cod",
       "lap-lich",

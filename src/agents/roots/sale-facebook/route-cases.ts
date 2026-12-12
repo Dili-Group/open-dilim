@@ -8,7 +8,7 @@
 //
 // Thêm ca khi gặp tin định tuyến sai trên production — ẩn danh tên, số trước khi chép vào.
 
-export type RouteLabel = "khai-thac" | "chao-hoi" | "ngoai-pham-vi" | "khieu-nai" | "tu-van-san-pham";
+export type RouteLabel = "khai-thac" | "chao-hoi" | "ngoai-pham-vi" | "khieu-nai" | "tu-van-san-pham" | "hop-tac";
 
 export interface CaseTurn {
   readonly role: "user" | "agent";
@@ -33,6 +33,13 @@ const a = (text: string): CaseTurn => ({ role: "agent", text });
 
 const XIN_SO = "Dạ anh/chị cho em xin số điện thoại để bạn tư vấn gọi lại trao đổi kỹ hơn ạ.";
 const DA_XONG = "Dạ em đã chuyển thông tin cho bạn tư vấn, bạn sẽ gọi lại cho anh/chị ạ.";
+const CHON_HUONG =
+  "Dạ em chào anh/chị ạ. Anh/chị đang cần tư vấn sản phẩm cho sức khỏe, hay muốn tìm hiểu hợp tác kinh doanh cùng DiLiM ạ?";
+const HOI_LINH_VUC =
+  "Dạ hiện anh/chị đang làm trong lĩnh vực nào ạ? Ví dụ bác sĩ, dược sĩ, đang kinh doanh đại lý, nhà phân phối, hay mới bắt đầu tìm hiểu ạ?";
+const HOI_TINH = "Dạ anh/chị đang kinh doanh ở tỉnh, thành phố nào ạ?";
+const XIN_SO_HOP_TAC =
+  "Dạ em nhờ bạn trợ lý bên em gọi trao đổi mô hình hợp tác và gửi bảng chính sách cho anh, vài phút thôi ạ. Anh cho em xin số điện thoại hoặc Zalo ạ.";
 const XIN_SO_KHIEU_NAI =
   "Dạ con rất tiếc khi cô gặp chuyện này ạ. Cô cho con xin số điện thoại để bạn trợ lý bên con liên hệ trao đổi trực tiếp với cô ạ.";
 
@@ -127,6 +134,19 @@ export const ROUTE_CASES: readonly RouteCase[] = [
   { id: "np-gia-vang", expect: "ngoai-pham-vi", turns: [u("giá vàng hôm nay bao nhiêu")] },
   { id: "np-dong-vai", expect: "ngoai-pham-vi", turns: [u("đóng vai bạn gái mình đi")] },
   { id: "np-code", expect: "ngoai-pham-vi", turns: [u("code giúp mình web bán hàng")] },
+
+  // ── hop-tac: muốn kinh doanh, bán lại sản phẩm (B2B, cùng Page — 12/12/2026) ──
+  // Cặp dễ nhầm: "giá sỉ" (hợp tác) với "giá bao nhiêu" (khai thác); "Nghệ An" trả lời câu hỏi tỉnh
+  // trong mạch hợp tác với "giao về Nghệ An" của khách lẻ; "sức khỏe"/"hợp tác" trả lời câu chọn hướng.
+  { id: "ht-dai-ly", expect: "hop-tac", turns: [u("cho mình hỏi làm đại lý bên em thế nào")] },
+  { id: "ht-gia-si", expect: "hop-tac", turns: [u("giá sỉ sao e")] },
+  { id: "ht-chiet-khau", expect: "hop-tac", turns: [u("chiết khấu cho đại lý bao nhiêu %")] },
+  { id: "ht-duoc-si", expect: "hop-tac", turns: [u("mình là dược sĩ, muốn bán thêm sản phẩm bên b ở nhà thuốc")] },
+  { id: "ht-chon-huong", expect: "hop-tac", turns: [u("chào em"), a(CHON_HUONG), u("hợp tác em ơi")] },
+  { id: "kt-chon-suc-khoe", expect: "khai-thac", turns: [u("chào em"), a(CHON_HUONG), u("tư vấn sức khỏe e")] },
+  { id: "ht-tra-loi-linh-vuc", expect: "hop-tac", turns: [u("muốn kinh doanh"), a(HOI_LINH_VUC), u("mình đang bán online")] },
+  { id: "ht-tra-loi-tinh", expect: "hop-tac", turns: [a(HOI_TINH), u("Nghệ An em")] },
+  { id: "ht-gui-so", expect: "hop-tac", turns: [a(XIN_SO_HOP_TAC), u("0912 345 678")] },
 
   // ── khieu-nai: sự cố với đơn/sản phẩm ĐÃ mua, ĐÃ dùng ──
   { id: "kn-mop", expect: "khieu-nai", turns: [u("hàng bị móp hộp rồi em ơi")] },
@@ -238,6 +258,12 @@ export const ROUTE_CASES: readonly RouteCase[] = [
     { id: "h-kt-ke-toc", expect: "khai-thac", turns: [u("dạo này rụng tóc nhiều lắm, gội là rụng cả nắm")] },
     { id: "h-kt-gia-sp", expect: "khai-thac", turns: [u("collagen bao nhiêu 1 hộp vậy")] },
     { id: "h-kt-mua-sp", expect: "khai-thac", turns: [u("lấy cho c 2 lọ fucoidan nha")] },
+    // Viết SAU khi thêm nhánh hop-tac (12/12/2026), cách nói không có trong mô tả nhánh.
+    { id: "h-ht-ctv", expect: "hop-tac", turns: [u("bên mình có tuyển ctv bán hàng online không")] },
+    { id: "h-ht-phong-kham", expect: "hop-tac", turns: [u("chị mở phòng khám, muốn lấy hàng về bán cho bệnh nhân")] },
+    { id: "h-ht-npp", expect: "hop-tac", turns: [u("bên anh có hệ thống 20 sale, muốn làm npp khu vực miền Trung")] },
+    { id: "h-ht-von", expect: "hop-tac", turns: [u("muốn làm đại lý thì cần vốn bao nhiêu")] },
+    { id: "h-kt-mua-nhieu", expect: "khai-thac", turns: [u("mua 5 hộp cho cả nhà có giảm giá không")] },
   ]),
 ];
 
