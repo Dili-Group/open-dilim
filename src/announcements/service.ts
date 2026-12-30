@@ -12,11 +12,13 @@
 // cũng không mất nhóm nào.
 
 import { limitForChannel } from "../broadcast/limits.ts";
+import { isAllowedHost } from "../vision/image-vision.ts";
 import { AnnouncementKind as Kind } from "./types.ts";
 import type {
   AnnouncePort,
   AnnounceApprovalPort,
   AnnouncementDeps,
+  AnnouncementDraft,
   AnnouncementKind,
   AnnouncementStatus,
   ApproverRoom,
@@ -58,7 +60,16 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
   // Phía thủ kho (agent gọi)
   // ───────────────────────────────────────────────────────────────────────────
 
-  async draft(input: { text: string; authorSenderId: string }): Promise<DraftOutcome> {
+  async draft(input: {
+    text: string;
+    imageUrl?: string;
+    authorSenderId: string;
+  }): Promise<DraftOutcome> {
+    const { imageUrl } = input;
+    if (imageUrl !== undefined && !isSendableImage(imageUrl, this.deps.imageHosts)) {
+      return { kind: "bad_image" };
+    }
+
     const rooms = await this.deps.rooms.allEnabled();
     if (rooms.length === 0) return { kind: "no_room" };
 
@@ -72,6 +83,7 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
     const draft = {
       id: crypto.randomUUID().replaceAll("-", "").slice(0, DRAFT_ID_LENGTH),
       text: input.text,
+      ...(imageUrl === undefined ? {} : { imageUrl }),
       authorSenderId: input.authorSenderId,
     };
     await this.deps.drafts.put(draft, DRAFT_TTL_SEC);
@@ -111,6 +123,7 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
     const announcementId = await this.deps.store.create({
       kind: input.kind,
       text: draft.text,
+      ...(draft.imageUrl === undefined ? {} : { imageUrl: draft.imageUrl }),
       createdBy: input.senderId,
       origin: input.origin,
       rooms,
@@ -120,7 +133,7 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
     // `/thongbao-cho` là thấy. Nên chỉ log, không ném: ném ra thì thủ kho tưởng chưa chốt được
     // và chốt lại, đẻ đợt thứ hai cùng nội dung.
     try {
-      await this.notifyApprover(approver.room, announcementId, draft.text, rooms.length, input.kind);
+      await this.notifyApprover(approver.room, announcementId, draft, rooms.length, input.kind);
     } catch (err) {
       console.error(`[announcements] gửi yêu cầu duyệt ${announcementId} lỗi:`, err);
     }
@@ -219,12 +232,27 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
   private async notifyApprover(
     room: ApproverRoom,
     announcementId: string,
-    text: string,
+    { text, imageUrl }: AnnouncementDraft,
     roomCount: number,
     kind: AnnouncementKind,
   ): Promise<void> {
+    const target = {
+      channel: room.channel,
+      conversationId: room.conversationId,
+      isGroup: false,
+      replyToSenderId: room.conversationId,
+    };
+    // Người duyệt phải THẤY ảnh mới duyệt được. Ảnh đi trước, tách khỏi tin chứa lệnh duyệt: ảnh
+    // hỏng thì tin kia vẫn tới, và link trong đó cho họ tự mở xem.
+    if (imageUrl !== undefined) {
+      try {
+        await this.deps.broadcaster.sendMedia(target, { type: "image", url: imageUrl });
+      } catch (err) {
+        console.error(`[announcements] gửi ảnh chờ duyệt ${announcementId} lỗi:`, err);
+      }
+    }
     await this.deps.broadcaster.send(
-      { channel: room.channel, conversationId: room.conversationId, isGroup: false, replyToSenderId: room.conversationId },
+      target,
       [
         `[DUYỆT PHÁT TIN] ${ASKER_LABEL[kind]} xin gửi thông báo tới ${roomCount} nhóm đại lý.`,
         "",
@@ -232,6 +260,7 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
         "---",
         text,
         "---",
+        ...(imageUrl === undefined ? [] : [`Kèm 1 ảnh: ${imageUrl}`]),
         "",
         `Duyệt:   /duyet-thongbao ${announcementId}`,
         `Từ chối: /tuchoi-thongbao ${announcementId} <lý do>`,
@@ -266,6 +295,15 @@ export class AnnouncementService implements AnnouncePort, AnnounceApprovalPort {
 
 function isAnnouncementId(id: string): boolean {
   return ANNOUNCEMENT_ID_PATTERN.test(id);
+}
+
+/** Link http(s) thuộc CDN đã duyệt — cùng allowlist với đường đọc ảnh. */
+function isSendableImage(raw: string, hosts: readonly string[]): boolean {
+  if (!URL.canParse(raw)) return false;
+  const url = new URL(raw);
+  return (
+    (url.protocol === "https:" || url.protocol === "http:") && isAllowedHost(url.hostname, hosts)
+  );
 }
 
 /** Trần nhỏ nhất trong các kênh có nhóm nhận. Danh sách rỗng đã bị chặn trước khi gọi. */

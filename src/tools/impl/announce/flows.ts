@@ -126,7 +126,8 @@ export const VAN_HANH_FLOW: NoticeFlow = {
       "chương trình, nhắc việc chung...). Tool này KHÔNG gửi gì — nó chỉ cất bản nháp và trả lại " +
       "mã nháp. MỌI nhân viên vận hành đều soạn được. Gọi khi nhân viên vận hành muốn báo một " +
       "việc cho các đại lý. Sau khi gọi: đọc nguyên văn bản nháp cho họ nghe rồi làm theo hướng " +
-      "dẫn tool trả về — người chốt là CEO hoặc swe, không phải ai cũng chốt được.",
+      "dẫn tool trả về — người chốt là CEO hoặc swe, không phải ai cũng chốt được. GỬI KÈM ĐƯỢC 1 " +
+      "ẢNH người vận hành đã gửi trong nhóm (poster lịch nghỉ, chương trình...): truyền `link_anh`.",
     send:
       "CHỐT một bản nháp thông báo chung và GỬI ĐI DUYỆT. Tool này KHÔNG gửi cho đại lý — nó đưa " +
       "tin sang người kiểm duyệt của công ty; chỉ khi người đó đồng ý thì hệ thống mới phát. CHỈ " +
@@ -142,7 +143,12 @@ export const VAN_HANH_FLOW: NoticeFlow = {
       "Nội dung thông báo GỬI THẲNG cho đại lý, viết đầy đủ thành tin nhắn hoàn chỉnh — mọi nhóm " +
       "sẽ nhận ĐÚNG chuỗi này, không nhóm nào được viết lại. Chỉ chép dữ kiện người vận hành ĐÃ " +
       "nói (mốc thời gian, chính sách, mức áp dụng). KHÔNG tự thêm ngày, không tự thêm điều kiện, " +
-      "không hứa thay công ty. Thiếu dữ kiện thì hỏi lại trước khi soạn.",
+      "không hứa thay công ty. Dữ kiện đọc được từ ảnh họ đưa cũng tính là họ đã nói. Thiếu dữ " +
+      "kiện thì hỏi lại trước khi soạn. Có `link_anh` thì nội dung này là lời dẫn đi cùng ảnh.",
+    image:
+      "Link ảnh phát kèm, tối đa 1 ảnh. Chép NGUYÊN VĂN url trong ghi chú [ảnh đính kèm ... url: " +
+      "...] của tin có ảnh, không tự ghép link. Người vận hành gửi ảnh kèm lời nhờ thông báo, " +
+      "hoặc nói 'gửi hình này' thì PHẢI truyền. Thông báo chỉ có chữ thì bỏ trống.",
   },
   sendAnnounce: "Em chuyển thông báo này đi duyệt ngay.",
   actorLabel: "người vận hành",

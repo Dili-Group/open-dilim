@@ -23,7 +23,11 @@
 // barrel re-export store.ts/rooms.ts → db/client.ts → config.ts, mà config.ts throw ngay lúc
 // import khi thiếu env. Đi qua barrel là kéo cả tầng tools (rồi agents, rồi worker) chết ở CI.
 import { MAX_ATTEMPTS } from "../../../announcements/types.ts";
-import type { AnnouncementKind, AnnouncementStatus } from "../../../announcements/types.ts";
+import type {
+  AnnouncementDraft,
+  AnnouncementKind,
+  AnnouncementStatus,
+} from "../../../announcements/types.ts";
 import { AnnouncementStatus as AnnouncementState } from "../../../db/schema.ts";
 import type { Identity } from "../../../flash-command/types.ts";
 import { readStringField } from "../../input.ts";
@@ -46,6 +50,8 @@ export interface NoticeFlow {
     readonly status: string;
     /** Mô tả field `noi_dung` — luật viết nội dung khác nhau theo loại tin. */
     readonly content: string;
+    /** Mô tả field `link_anh`. undefined = luồng này không phát kèm ảnh, field không hiện ra. */
+    readonly image?: string;
   };
   /** Câu "đang làm" phát ngay khi model gọi tool chốt. */
   readonly sendAnnounce: string;
@@ -78,6 +84,9 @@ export function buildNoticeDraftTool(ctx: ToolContext, flow: NoticeFlow): Tool {
           type: "string",
           description: flow.descriptions.content,
         },
+        ...(flow.descriptions.image === undefined
+          ? {}
+          : { link_anh: { type: "string", description: flow.descriptions.image } }),
       },
       required: ["noi_dung"],
     },
@@ -95,8 +104,12 @@ async function runDraft(ctx: ToolContext, flow: NoticeFlow, input: unknown): Pro
     return { content: "Thiếu `noi_dung`.", isError: true };
   }
 
+  const imageUrl =
+    flow.descriptions.image === undefined ? undefined : readStringField(input, "link_anh");
+
   const outcome = await port.draft({
     text,
+    ...(imageUrl === undefined ? {} : { imageUrl }),
     authorSenderId: ctx.identity.senderId,
   });
   switch (outcome.kind) {
@@ -105,9 +118,10 @@ async function runDraft(ctx: ToolContext, flow: NoticeFlow, input: unknown): Pro
         content:
           `Đã cất nháp, mã nháp \`${outcome.draft.id}\` (hết hạn sau 10 phút). Sẽ gửi tới ` +
           `${outcome.roomCount} nhóm đại lý.\n\n` +
-          `Nội dung nháp:\n---\n${outcome.draft.text}\n---\n\n` +
+          `Nội dung nháp:\n---\n${outcome.draft.text}\n---\n` +
+          `${describeImage(flow, outcome.draft.imageUrl)}\n` +
           `CHƯA GỬI GÌ CẢ. ` +
-          nextStepAfterDraft(ctx.identity, flow, outcome.draft.id, outcome.roomCount),
+          nextStepAfterDraft(ctx.identity, flow, outcome.draft, outcome.roomCount),
       };
     case "no_room":
       return {
@@ -123,7 +137,28 @@ async function runDraft(ctx: ToolContext, flow: NoticeFlow, input: unknown): Pro
           `gọi lại — KHÔNG cắt bớt tuỳ tiện, giữ đủ dữ kiện người gõ đã nói.`,
         isError: true,
       };
+    case "bad_image":
+      return {
+        content:
+          "Link ảnh không dùng được nên CHƯA có nháp nào. `link_anh` phải chép nguyên văn url trong " +
+          "ghi chú [ảnh đính kèm ... url: ...] của tin có ảnh, không tự ghép link khác. Đã chép " +
+          "đúng mà vẫn lỗi thì nhờ người gõ gửi lại ảnh vào nhóm này; đừng tự bỏ ảnh rồi soạn tiếp.",
+        isError: true,
+      };
   }
+}
+
+/**
+ * Nói rõ nháp CÓ hay KHÔNG kèm ảnh. Không có dòng này thì model quên `link_anh` vẫn đọc nháp trơn
+ * tru, và người chốt chỉ biết mất ảnh khi tin đã nằm trong mọi nhóm.
+ */
+function describeImage(flow: NoticeFlow, imageUrl: string | undefined): string {
+  if (flow.descriptions.image === undefined) return "";
+  return imageUrl === undefined
+    ? `Ảnh kèm: KHÔNG CÓ. Người gõ muốn phát kèm ảnh thì gọi lại ${flow.names.draft} với link_anh.\n`
+    : `Ảnh kèm: 1 ảnh (${imageUrl}). Nội dung trên đi làm lời dẫn của ảnh, chung một tin. Nói rõ ` +
+        `với người gõ là tin CÓ kèm ảnh, đừng đọc link. Soạn lại vì lý do gì cũng phải truyền lại ` +
+        `đúng link_anh này, không thì mất ảnh.\n`;
 }
 
 /**
@@ -134,7 +169,7 @@ async function runDraft(ctx: ToolContext, flow: NoticeFlow, input: unknown): Pro
 function nextStepAfterDraft(
   identity: Identity,
   flow: NoticeFlow,
-  draftId: string,
+  draft: AnnouncementDraft,
   roomCount: number,
 ): string {
   if (!flow.sendGate.allow(identity)) {
@@ -148,7 +183,7 @@ function nextStepAfterDraft(
   return (
     `Việc tiếp theo: đọc NGUYÊN VĂN nội dung trên cho ${flow.actorLabel}, nói rõ sẽ gửi tới ` +
     `${roomCount} nhóm đại lý, và hỏi họ có chốt không. Họ đồng ý thì gọi ${flow.names.send} với ` +
-    `ma_ban_nhap = ${draftId}. Họ muốn sửa thì gọi lại ${flow.names.draft} với nội dung mới.\n\n` +
+    `ma_ban_nhap = ${draft.id}. Họ muốn sửa thì gọi lại ${flow.names.draft} với nội dung mới.\n\n` +
     `Nhắc trước cho họ biết: chốt xong tin VẪN CHƯA gửi — còn phải qua người duyệt của công ty ` +
     `đồng ý thì hệ thống mới phát.`
   );

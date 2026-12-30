@@ -117,6 +117,7 @@ const thongbaoCho: FlashCommand = {
         "---",
         item.text,
         "---",
+        ...(item.imageUrl === undefined ? [] : [`Kèm 1 ảnh: ${item.imageUrl}`]),
         `Duyệt: /duyet-thongbao ${item.announcementId}`,
       );
     }

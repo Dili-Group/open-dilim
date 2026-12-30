@@ -92,18 +92,28 @@ async function deliver(deps: AnnouncementDeps, delivery: Delivery, nowMs: number
   // có trần chặt hơn được thêm sau khi đợt phát đã xếp hàng.
   const text = capForChannel(delivery.channel, delivery.text);
 
+  const target = {
+    channel: delivery.channel,
+    conversationId: delivery.groupId,
+    isGroup: true,
+    // Không @ ai: tin phát chung không trả lời riêng người nào. ZaloBroadcaster bỏ qua field
+    // này, nhưng hợp đồng Broadcaster vẫn đòi — điền định danh agent cho đúng nghĩa.
+    replyToSenderId: AGENT_SENDER_ID,
+  };
+
   try {
-    await deps.broadcaster.send(
-      {
-        channel: delivery.channel,
-        conversationId: delivery.groupId,
-        isGroup: true,
-        // Không @ ai: tin phát chung không trả lời riêng người nào. ZaloBroadcaster bỏ qua field
-        // này, nhưng hợp đồng Broadcaster vẫn đòi — điền định danh agent cho đúng nghĩa.
-        replyToSenderId: AGENT_SENDER_ID,
-      },
-      text,
-    );
+    // Có ảnh → MỘT lần gọi, chữ đi làm caption. Tách ảnh và chữ thành hai lần gọi thì hỏng ở lần
+    // sau là lượt thử kế gửi lại cả phần đã tới nơi. Ảnh hỏng cũng KHÔNG hạ xuống gửi mỗi chữ:
+    // người duyệt đã duyệt tin CÓ ảnh.
+    if (delivery.imageUrl === undefined) {
+      await deps.broadcaster.send(target, text);
+    } else {
+      await deps.broadcaster.sendMedia(target, {
+        type: "image",
+        url: delivery.imageUrl,
+        caption: text,
+      });
+    }
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     const giveUp = attemptsAfter >= MAX_ATTEMPTS;
@@ -127,6 +137,7 @@ async function deliver(deps: AnnouncementDeps, delivery: Delivery, nowMs: number
       msgId: `announce:${delivery.announcementId}:${delivery.groupId}`,
       senderId: AGENT_SENDER_ID,
       text,
+      ...(delivery.imageUrl === undefined ? {} : { imageUrl: delivery.imageUrl }),
       isGroup: true,
       role: "agent",
       ts: nowMs,

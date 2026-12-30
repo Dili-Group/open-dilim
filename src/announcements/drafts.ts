@@ -18,7 +18,11 @@ export class RedisDraftStore implements DraftStore {
   async put(draft: AnnouncementDraft, ttlSec: number): Promise<void> {
     await this.send("SET", [
       draftKey(draft.id),
-      JSON.stringify({ text: draft.text, authorSenderId: draft.authorSenderId }),
+      JSON.stringify({
+        text: draft.text,
+        imageUrl: draft.imageUrl,
+        authorSenderId: draft.authorSenderId,
+      }),
       "EX",
       String(ttlSec),
     ]);
@@ -48,6 +52,12 @@ export class RedisDraftStore implements DraftStore {
     const text = rec["text"];
     const authorSenderId = rec["authorSenderId"];
     if (typeof text !== "string" || typeof authorSenderId !== "string") return undefined;
-    return { id, text, authorSenderId };
+    const imageUrl = rec["imageUrl"];
+    return {
+      id,
+      text,
+      authorSenderId,
+      ...(typeof imageUrl === "string" ? { imageUrl } : {}),
+    };
   }
 }

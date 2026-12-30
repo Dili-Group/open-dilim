@@ -38,15 +38,15 @@ const WAREHOUSE: Identity = { role: "nhan_vien", senderId: "u6", userId: "80", r
 const OPS_ROOM = { channel: "van-hanh", groupId: "g-ops" };
 
 class FakeAnnounce implements AnnouncePort {
-  readonly drafted: { text: string; authorSenderId: string }[] = [];
+  readonly drafted: { text: string; imageUrl?: string; authorSenderId: string }[] = [];
   readonly queued: { draftId: string; kind: string; senderId: string }[] = [];
   readonly statusAsked: string[] = [];
 
-  draft(input: { text: string; authorSenderId: string }): Promise<DraftOutcome> {
+  draft(input: { text: string; imageUrl?: string; authorSenderId: string }): Promise<DraftOutcome> {
     this.drafted.push(input);
     return Promise.resolve({
       kind: "drafted",
-      draft: { id: "abc12345", text: input.text, authorSenderId: input.authorSenderId },
+      draft: { id: "abc12345", ...input },
       roomCount: 45,
     });
   }
@@ -97,6 +97,26 @@ describe("soan_thong_bao_chung", () => {
     expect(result.isError).toBeUndefined();
     expect(result.content).toContain("ma_ban_nhap = abc12345");
     expect(result.content).toContain("chot_thong_bao_chung");
+  });
+
+  test("link_anh → port nhận đúng ảnh, model được nhắc giữ ảnh khi soạn lại", async () => {
+    const port = new FakeAnnounce();
+    const url = "https://photo.zdn.vn/lich-nghi.jpg";
+    const result = await buildNoticeDraftTool(ctxOf(CEO, port), VAN_HANH_FLOW).run({
+      noi_dung: "Nghỉ Tết Dương lịch 01/01/2027.",
+      link_anh: url,
+    });
+
+    expect(port.drafted[0]?.imageUrl).toBe(url);
+    expect(result.content).toContain("1 ảnh");
+    expect(result.content).toContain("truyền lại đúng link_anh");
+  });
+
+  test("không có link_anh → nói rõ nháp không kèm ảnh", async () => {
+    const result = await buildNoticeDraftTool(ctxOf(CEO, new FakeAnnounce()), VAN_HANH_FLOW).run({
+      noi_dung: "Mai nghỉ.",
+    });
+    expect(result.content).toContain("Ảnh kèm: KHÔNG CÓ");
   });
 
   test("đại lý và guest KHÔNG soạn được, port không bị đụng", async () => {
@@ -177,6 +197,15 @@ describe("soat_thong_bao_chung", () => {
 });
 
 describe("luồng kho (het_hang) không bị nới ra theo", () => {
+  test("không có field link_anh, model tự truyền cũng bị bỏ qua", async () => {
+    const port = new FakeAnnounce();
+    const tool = buildNoticeDraftTool(ctxOf(WAREHOUSE, port), HET_HANG_FLOW);
+    await tool.run({ noi_dung: "Yến 100 hết hàng.", link_anh: "https://photo.zdn.vn/a.jpg" });
+
+    expect(JSON.stringify(tool.inputSchema)).not.toContain("link_anh");
+    expect(port.drafted[0]?.imageUrl).toBeUndefined();
+  });
+
   test("ceo KHÔNG soạn/chốt được tin hết hàng", async () => {
     const port = new FakeAnnounce();
     const draft = await buildNoticeDraftTool(ctxOf(CEO, port), HET_HANG_FLOW).run({

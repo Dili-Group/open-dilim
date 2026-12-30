@@ -69,6 +69,8 @@ export interface AnnouncementDraft {
   readonly id: string;
   /** Text sẽ gửi NGUYÊN VĂN tới mọi nhóm — sinh một lần, không sinh lại lúc gửi. */
   readonly text: string;
+  /** Ảnh phát kèm (link CDN đã qua allowlist host). undefined = tin chỉ có chữ. */
+  readonly imageUrl?: string;
   /** senderId người soạn. Chỉ CHÍNH họ được chốt (chống người khác chốt hộ). */
   readonly authorSenderId: string;
 }
@@ -99,6 +101,8 @@ export interface Delivery {
   readonly customerId: string;
   /** Text của đợt phát (store join sẵn) — poller không phải tra bảng gốc từng row. */
   readonly text: string;
+  /** Ảnh của đợt phát — có ảnh thì `text` đi làm caption, một tin duy nhất. */
+  readonly imageUrl?: string;
   readonly attempts: number;
   /** Mốc thử kế — cũng là ô CAS claim. undefined = thôi thử (đã Sent/Failed). */
   readonly nextAttemptAt?: Date;
@@ -123,6 +127,7 @@ export interface AwaitingApproval {
   readonly announcementId: string;
   readonly kind: string;
   readonly text: string;
+  readonly imageUrl?: string;
   /** senderId thủ kho đã chốt. */
   readonly createdBy: string;
   readonly roomCount: number;
@@ -157,6 +162,7 @@ export interface FailedDelivery {
 export interface CreateAnnouncementInput {
   readonly kind: AnnouncementKind;
   readonly text: string;
+  readonly imageUrl?: string;
   readonly createdBy: string;
   /** Phòng thủ kho đã chốt — đích báo ngược kết quả duyệt. */
   readonly origin: ApproverRoom;
@@ -247,6 +253,12 @@ export interface AnnouncementDeps {
    * duyệt thì không ai phát được, chứ KHÔNG phải ai cũng phát được.
    */
   readonly approverUserId?: string;
+  /**
+   * Host CDN được phép làm ảnh phát kèm (`CDN_ALLOWED_HOSTS`). Fail-closed: rỗng = không tin nào
+   * kèm được ảnh. Bridge Zalo tự tải URL phía server và link do model chép lại, nên không chặn host
+   * là để model (bị lái) bắt bridge gọi vào mạng nội bộ.
+   */
+  readonly imageHosts: readonly string[];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -257,11 +269,13 @@ export interface AnnouncementDeps {
  *  - drafted  : đã có nháp, kèm số nhóm sẽ nhận để người soạn cân nhắc trước khi chốt.
  *  - no_room  : chưa nhóm đại lý nào được nối → không có ai để phát, KHÔNG tạo nháp.
  *  - too_long : vượt trần một tin của kênh → cắt là mất thông tin ở mọi nhóm, bắt soạn lại.
+ *  - bad_image: link ảnh sai dạng hoặc host ngoài allowlist → KHÔNG tạo nháp.
  */
 export type DraftOutcome =
   | { readonly kind: "drafted"; readonly draft: AnnouncementDraft; readonly roomCount: number }
   | { readonly kind: "no_room" }
-  | { readonly kind: "too_long"; readonly limit: number; readonly length: number };
+  | { readonly kind: "too_long"; readonly limit: number; readonly length: number }
+  | { readonly kind: "bad_image" };
 
 /**
  *  - awaiting_approval : đã ghi bản gốc + N row KHÓA, và đã gửi yêu cầu duyệt. CHƯA GỬI CHO AI.
@@ -296,7 +310,11 @@ export type DecisionOutcome =
 
 /** Cổng cho tool (agent). Cùng khuôn `WorkflowPort`: tool chỉ thấy một interface. */
 export interface AnnouncePort {
-  draft(input: { readonly text: string; readonly authorSenderId: string }): Promise<DraftOutcome>;
+  draft(input: {
+    readonly text: string;
+    readonly imageUrl?: string;
+    readonly authorSenderId: string;
+  }): Promise<DraftOutcome>;
   queue(input: {
     readonly draftId: string;
     readonly kind: AnnouncementKind;

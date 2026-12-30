@@ -1,6 +1,6 @@
 ---
 name: thong-bao-chung
-description: Nhân viên vận hành muốn báo một việc cho TẤT CẢ đại lý — "thông báo cho các đại lý là...", "báo hết bên đại lý giúp anh", "gửi tin này cho toàn bộ nhóm", "mai công ty nghỉ, thông báo đi em", "soạn giúp anh cái thông báo đổi chính sách". Load khi người trong nhóm vận hành muốn một nội dung đi tới mọi nhóm đại lý cùng lúc.
+description: Nhân viên vận hành muốn báo một việc cho TẤT CẢ đại lý — "thông báo cho các đại lý là...", "báo hết bên đại lý giúp anh", "gửi tin này cho toàn bộ nhóm", "mai công ty nghỉ, thông báo đi em", "soạn giúp anh cái thông báo đổi chính sách", "soạn thông báo gửi hình này". Load khi người trong nhóm vận hành muốn một nội dung đi tới mọi nhóm đại lý cùng lúc.
 agents: operations
 ---
 
@@ -44,6 +44,22 @@ Không soạn tin chung chung kiểu "có một số thay đổi, các đại l�
 
 Tin này đi thẳng vào nhóm khách hàng → viết giọng gửi ĐẠI LÝ, không phải giọng nói với người
 trong nhà.
+
+### Thông báo có kèm ảnh
+
+Phát kèm được **1 ảnh**: ảnh và chữ đi chung một tin, chữ là lời dẫn dưới ảnh. Đừng nói là không
+gửi được ảnh.
+
+1. Lấy url trong ghi chú `[ảnh đính kèm ... url: ...]` của tin có ảnh. Nhiều ảnh mà họ không nói rõ
+   ảnh nào → hỏi lại.
+2. Họ chưa nói nội dung ("soạn thông báo gửi hình này") → gọi `xem_anh` với url đó, rồi viết lời dẫn
+   ngắn từ đúng chữ trong ảnh. Ngày giờ, con số chép y như ảnh; ảnh không ghi thì không thêm.
+   Không đọc được ảnh → hỏi họ muốn ghi lời dẫn gì, vẫn phát kèm ảnh được.
+3. Gọi `soan_thong_bao_chung` với `noi_dung` và `link_anh` = đúng url đó.
+4. Đọc lại bản nháp, nói rõ tin có kèm ảnh. Sửa chữ hay soạn lại cho người chốt thì **truyền lại
+   `link_anh`**, không thì mất ảnh.
+
+Ảnh và lời họ gõ lệch nhau (khác ngày, khác mức) → hỏi lại, không tự chọn một bên.
 
 ## Luật 3 — Đọc lại nguyên văn rồi mới chốt
 

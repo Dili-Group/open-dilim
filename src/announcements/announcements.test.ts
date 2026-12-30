@@ -7,8 +7,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { AnnouncementStatus as AnnouncementState, DeliveryStatus } from "../db/schema.ts";
-import type { BroadcastTarget } from "../broadcast/types.ts";
+import type { BroadcastTarget, OutboundMedia } from "../broadcast/types.ts";
 import type { HistoryEntry } from "../types/index.ts";
+import { RedisDraftStore } from "./drafts.ts";
 import { AnnouncementService } from "./service.ts";
 import { backoffFrom, tick } from "./poller.ts";
 import { AnnouncementKind, MAX_ATTEMPTS } from "./types.ts";
@@ -65,7 +66,7 @@ interface Row {
 class FakeStore implements AnnouncementStore {
   readonly heads = new Map<
     string,
-    { kind: string; text: string; createdBy: string; origin: ApproverRoom; state: number; reject?: string }
+    { kind: string; text: string; imageUrl?: string; createdBy: string; origin: ApproverRoom; state: number; reject?: string }
   >();
   readonly rows: Row[] = [];
   /** Nhóm bị /block giữa chừng — approve phải bỏ qua chúng. */
@@ -79,6 +80,7 @@ class FakeStore implements AnnouncementStore {
     this.heads.set(id, {
       kind: input.kind,
       text: input.text,
+      imageUrl: input.imageUrl,
       createdBy: input.createdBy,
       origin: input.origin,
       state: AnnouncementState.AwaitingApproval,
@@ -106,6 +108,7 @@ class FakeStore implements AnnouncementStore {
       announcementId,
       kind: head.kind,
       text: head.text,
+      imageUrl: head.imageUrl,
       createdBy: head.createdBy,
       roomCount: this.rows.filter((r) => r.announcementId === announcementId).length,
       createdAt: new Date(NOW),
@@ -166,6 +169,7 @@ class FakeStore implements AnnouncementStore {
           groupId: row.groupId,
           customerId: row.customerId,
           text: this.heads.get(row.announcementId)?.text ?? "",
+          imageUrl: this.heads.get(row.announcementId)?.imageUrl,
           attempts: row.attempts,
           nextAttemptAt: row.nextAttemptAt,
         })),
@@ -262,7 +266,12 @@ class FakeBroadcaster {
     this.sent.push({ target, text });
     return Promise.resolve();
   }
-  sendMedia(): Promise<void> {
+  readonly media: { target: BroadcastTarget; media: OutboundMedia }[] = [];
+  /** Ảnh hỏng RIÊNG, tin chữ vẫn đi được — mô phỏng link ảnh hết hạn. */
+  mediaFails = false;
+  sendMedia(target: BroadcastTarget, media: OutboundMedia): Promise<void> {
+    if (this.mediaFails) return Promise.reject(new Error("tải ảnh hỏng"));
+    this.media.push({ target, media });
     return Promise.resolve();
   }
 }
@@ -294,6 +303,7 @@ function buildDeps(over: Partial<AnnouncementDeps> = {}): {
     rooms: { allEnabled: (): Promise<readonly DealerRoom[]> => Promise.resolve(ROOMS) },
     approverRooms: { roomOf: (): Promise<ApproverRoom | undefined> => Promise.resolve(APPROVER_ROOM) },
     approverUserId: APPROVER_USER,
+    imageHosts: ["zdn.vn"],
     ...over,
   };
   return { deps, store, drafts, broadcaster, history };
@@ -303,8 +313,9 @@ function buildDeps(over: Partial<AnnouncementDeps> = {}): {
 async function draftAndQueue(
   service: AnnouncementService,
   text = "Yến 100 hết hàng, 15/08 có lại.",
+  imageUrl?: string,
 ): Promise<string> {
-  const drafted = await service.draft({ text, authorSenderId: KEEPER });
+  const drafted = await service.draft({ text, imageUrl, authorSenderId: KEEPER });
   if (drafted.kind !== "drafted") throw new Error(`soạn nháp hỏng: ${drafted.kind}`);
   const queued = await service.queue({
     draftId: drafted.draft.id,
@@ -711,5 +722,104 @@ describe("mã đợt sai dạng ở cửa duyệt", () => {
 
     expect(approved.kind).toBe("not_found");
     expect(rejected.kind).toBe("not_found");
+  });
+});
+
+describe("thông báo kèm ảnh", () => {
+  const IMAGE = "https://photo-stal-1.zdn.vn/lich-nghi.jpg";
+  const TEXT = "DiLiM nghỉ Tết Dương lịch thứ Sáu 01/01/2027.";
+
+  test("link ngoài allowlist / sai giao thức / không phải link → bad_image, không tạo nháp", async () => {
+    const { deps, drafts } = buildDeps();
+    const service = new AnnouncementService(deps);
+    for (const imageUrl of [
+      "http://169.254.169.254/latest",
+      "https://zdn.vn.evil.com/a.jpg",
+      "file:///etc/passwd",
+      "lich-nghi.jpg",
+    ]) {
+      const outcome = await service.draft({ text: TEXT, imageUrl, authorSenderId: KEEPER });
+      expect(outcome.kind).toBe("bad_image");
+    }
+    expect(drafts.items.size).toBe(0);
+  });
+
+  test("allowlist rỗng → không ảnh nào đi được (fail-closed)", async () => {
+    const { deps } = buildDeps({ imageHosts: [] });
+    const outcome = await new AnnouncementService(deps).draft({
+      text: TEXT,
+      imageUrl: IMAGE,
+      authorSenderId: KEEPER,
+    });
+    expect(outcome.kind).toBe("bad_image");
+  });
+
+  test("chốt → người duyệt thấy ảnh, chưa nhóm đại lý nào nhận gì", async () => {
+    const { deps, broadcaster } = buildDeps();
+    const id = await draftAndQueue(new AnnouncementService(deps), TEXT, IMAGE);
+
+    expect(broadcaster.media.map((item) => item.target.conversationId)).toEqual([
+      APPROVER_ROOM.conversationId,
+    ]);
+    expect(broadcaster.sent).toHaveLength(1);
+    expect(broadcaster.sent[0]?.text).toContain(IMAGE);
+    expect(broadcaster.sent[0]?.text).toContain(`/duyet-thongbao ${id}`);
+  });
+
+  test("ảnh gửi người duyệt hỏng → lệnh duyệt vẫn tới nơi", async () => {
+    const broadcaster = new FakeBroadcaster();
+    broadcaster.mediaFails = true;
+    const { deps } = buildDeps({ broadcaster });
+    const id = await draftAndQueue(new AnnouncementService(deps), TEXT, IMAGE);
+
+    expect(broadcaster.sent[0]?.text).toContain(`/duyet-thongbao ${id}`);
+  });
+
+  test("duyệt → mỗi nhóm đúng MỘT tin ảnh, chữ là caption, history ghi cả ảnh", async () => {
+    const { deps, store, broadcaster, history } = buildDeps();
+    const service = new AnnouncementService(deps);
+    const id = await draftAndQueue(service, TEXT, IMAGE);
+    await service.approve({ announcementId: id, userId: APPROVER_USER, nowMs: NOW });
+    broadcaster.sent.length = 0;
+    broadcaster.media.length = 0;
+
+    await tick(deps, NOW, NO_GAP);
+
+    expect(broadcaster.sent).toHaveLength(0);
+    expect(broadcaster.media.map((item) => item.target.conversationId).sort()).toEqual(["g1", "g2"]);
+    expect(broadcaster.media[0]?.media).toEqual({ type: "image", url: IMAGE, caption: TEXT });
+    expect(store.rows.every((row) => row.status === DeliveryStatus.Sent)).toBe(true);
+    expect(history.entries.map((entry) => entry.imageUrl)).toEqual([IMAGE, IMAGE]);
+  });
+
+  test("ảnh hỏng lúc phát → chờ thử lại, KHÔNG hạ xuống gửi mỗi chữ", async () => {
+    const { deps, store, broadcaster } = buildDeps();
+    const service = new AnnouncementService(deps);
+    const id = await draftAndQueue(service, TEXT, IMAGE);
+    await service.approve({ announcementId: id, userId: APPROVER_USER, nowMs: NOW });
+    broadcaster.sent.length = 0;
+    broadcaster.mediaFails = true;
+
+    await tick(deps, NOW, NO_GAP);
+
+    expect(broadcaster.sent).toHaveLength(0);
+    expect(store.rows.every((row) => row.status === DeliveryStatus.Pending)).toBe(true);
+    expect(store.rows[0]?.lastError).toContain("tải ảnh hỏng");
+  });
+
+  test("nháp Redis giữ được ảnh qua put → take; nháp chỉ có chữ thì không có field", async () => {
+    const kv = new Map<string, string>();
+    const drafts = new RedisDraftStore((command, args) => {
+      const [key = "", value = ""] = args;
+      if (command === "SET") kv.set(key, value);
+      return Promise.resolve(command === "GETDEL" ? kv.get(key) : "OK");
+    });
+    const withImage = { id: "n1", text: TEXT, imageUrl: IMAGE, authorSenderId: KEEPER };
+    const textOnly = { id: "n2", text: TEXT, authorSenderId: KEEPER };
+    await drafts.put(withImage, 60);
+    await drafts.put(textOnly, 60);
+
+    expect(await drafts.take("n1")).toEqual(withImage);
+    expect(await drafts.take("n2")).toEqual(textOnly);
   });
 });

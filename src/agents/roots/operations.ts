@@ -7,6 +7,7 @@ import {
   INTERNAL_DAILY_TOOLS,
   INTERNAL_VALIDATE_TOOLS,
   OPS_ANNOUNCE_TOOLS,
+  VISION_TOOLS,
 } from "../../tools/index.ts";
 import { OPERATIONS_PROMPT } from "../prompts.ts";
 import { AgentType, type RootAgentProfile } from "../types.ts";
@@ -28,5 +29,7 @@ export const operationsProfile: RootAgentProfile = {
     // Xin phát tin chung cho toàn bộ đại lý. Tool tự gate: soạn = mọi nhân viên, chốt = ceo/swe.
     // Đường phát còn một cửa nữa: người kiểm duyệt đích danh gõ /duyet-thongbao.
     ...OPS_ANNOUNCE_TOOLS,
+    // Vận hành đưa poster rồi nhờ soạn thông báo: phải đọc được ảnh mới viết lời dẫn đúng ngày giờ.
+    ...VISION_TOOLS,
   ],
 };

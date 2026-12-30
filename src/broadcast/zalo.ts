@@ -18,6 +18,9 @@ const MEDIA_PATH = "/send-image";
 // Gửi tin nặng hơn typing (bridge phải gọi Zalo) → cho rộng hơn, nhưng vẫn có trần để lượt hỏng
 // không giữ worker slot vô hạn.
 const TIMEOUT_MS = 15_000;
+// Gửi ảnh: bridge tải ảnh về (tự cho tới 15s) RỒI mới upload lên Zalo. Cắt sớm hơn nó là bên này
+// tưởng hỏng và gửi lại trong khi bridge vẫn gửi xong → người nhận thấy tin hai lần.
+const MEDIA_TIMEOUT_MS = 45_000;
 
 export class ZaloBroadcaster implements Broadcaster {
   private readonly baseUrl: string;
@@ -59,16 +62,18 @@ export class ZaloBroadcaster implements Broadcaster {
   async sendMedia(target: BroadcastTarget, media: OutboundMedia): Promise<void> {
     // Bridge nhận `imageUrl` (không phải `url`) — tên field giữ theo hợp đồng /send-image
     // dù nội dung có thể là file thường.
-    await this.post(MEDIA_PATH, target, {
+    const body = {
       imageUrl: media.url,
       ...(media.caption === undefined ? {} : { caption: media.caption }),
-    });
+    };
+    await this.post(MEDIA_PATH, target, body, MEDIA_TIMEOUT_MS);
   }
 
   private async post(
     path: string,
     target: BroadcastTarget,
     body: Record<string, unknown>,
+    timeoutMs: number = TIMEOUT_MS,
   ): Promise<void> {
     const threadType = target.isGroup ? "group" : "user";
     const res = await fetch(`${this.baseUrl}${path}`, {
@@ -78,7 +83,7 @@ export class ZaloBroadcaster implements Broadcaster {
         "content-type": "application/json",
       },
       body: JSON.stringify({ threadId: target.conversationId, threadType, ...body }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       // Body lỗi của bridge là `{ ok:false, error }` — kèm vào message để log biết Zalo từ chối

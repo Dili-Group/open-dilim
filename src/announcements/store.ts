@@ -54,8 +54,8 @@ export class SqlAnnouncementStore implements AnnouncementStore {
     // đặt mốc. Không có tham số nào ở đây cho phép bỏ qua bước đó.
     const rows: unknown = await sql`
       WITH created AS (
-        INSERT INTO announcements (kind, text, status, created_by, origin_channel, origin_conversation)
-        VALUES (${input.kind}, ${input.text}, ${AnnouncementState.AwaitingApproval},
+        INSERT INTO announcements (kind, text, image_url, status, created_by, origin_channel, origin_conversation)
+        VALUES (${input.kind}, ${input.text}, ${input.imageUrl ?? null}, ${AnnouncementState.AwaitingApproval},
                 ${input.createdBy}, ${input.origin.channel}, ${input.origin.conversationId})
         RETURNING id
       )
@@ -79,7 +79,7 @@ export class SqlAnnouncementStore implements AnnouncementStore {
   }
 
   async find(announcementId: string): Promise<AwaitingApproval | undefined> {
-    const rows: unknown = await sql`SELECT a.id, a.kind, a.text, a.created_by, a.created_at,
+    const rows: unknown = await sql`SELECT a.id, a.kind, a.text, a.image_url, a.created_by, a.created_at,
                                            count(d.id) AS room_count
                                     FROM announcements a
                                     LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
@@ -140,7 +140,7 @@ export class SqlAnnouncementStore implements AnnouncementStore {
   }
 
   async listAwaiting(limit: number): Promise<readonly AwaitingApproval[]> {
-    const rows: unknown = await sql`SELECT a.id, a.kind, a.text, a.created_by, a.created_at,
+    const rows: unknown = await sql`SELECT a.id, a.kind, a.text, a.image_url, a.created_by, a.created_at,
                                            count(d.id) AS room_count
                                     FROM announcements a
                                     LEFT JOIN announcement_deliveries d ON d.announcement_id = a.id
@@ -180,7 +180,8 @@ export class SqlAnnouncementStore implements AnnouncementStore {
   async dueForSend(now: Date): Promise<readonly Delivery[]> {
     // Join lấy luôn `text`: poller gửi NGUYÊN VĂN bản gốc, không dựng lại câu từ mảnh nào khác.
     const rows: unknown = await sql`SELECT d.id, d.announcement_id, d.channel, d.group_id,
-                                           d.customer_id, d.attempts, d.next_attempt_at, a.text
+                                           d.customer_id, d.attempts, d.next_attempt_at, a.text,
+                                           a.image_url
                                     FROM announcement_deliveries d
                                     JOIN announcements a ON a.id = d.announcement_id
                                     WHERE a.status = ${AnnouncementState.Approved}
@@ -331,6 +332,7 @@ function toAwaiting(row: unknown): AwaitingApproval | undefined {
   const announcementId = readString(record, "id");
   const kind = readString(record, "kind");
   const text = readString(record, "text");
+  const imageUrl = readString(record, "image_url");
   const createdBy = readString(record, "created_by");
   const createdAt = readDate(record, "created_at");
   if (
@@ -346,6 +348,7 @@ function toAwaiting(row: unknown): AwaitingApproval | undefined {
     announcementId,
     kind,
     text,
+    ...(imageUrl === undefined ? {} : { imageUrl }),
     createdBy,
     // count() của Postgres là bigint → driver trả chuỗi. readInteger nhận cả hai.
     roomCount: readInteger(record, "room_count") ?? 0,
@@ -364,6 +367,7 @@ function toDelivery(row: unknown): Delivery | undefined {
   const groupId = readString(record, "group_id");
   const customerId = readString(record, "customer_id");
   const text = readString(record, "text");
+  const imageUrl = readString(record, "image_url");
 
   if (
     id === undefined ||
@@ -384,6 +388,7 @@ function toDelivery(row: unknown): Delivery | undefined {
     groupId,
     customerId,
     text,
+    ...(imageUrl === undefined ? {} : { imageUrl }),
     attempts: readInteger(record, "attempts") ?? 0,
     nextAttemptAt: readDate(record, "next_attempt_at"),
   };

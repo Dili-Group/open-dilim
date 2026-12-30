@@ -293,6 +293,7 @@ export async function bootstrap(): Promise<Services> {
     history,
     approverRooms: new SqlApproverRoomLookup(OPERATIONS_CHANNEL),
     approverUserId: config.announce.approverUserId,
+    imageHosts: config.vision.allowedHosts,
   };
   if (config.announce.approverUserId === undefined) {
     console.warn(

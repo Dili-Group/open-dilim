@@ -178,6 +178,7 @@ export const ANNOUNCEMENTS = {
     id: "id",
     kind: "kind",             // loại tin (het_hang...) — để soát/thống kê, không đổi cách gửi
     text: "text",             // NGUYÊN VĂN gửi đi. Không template hoá, không sinh lại lúc gửi
+    imageUrl: "image_url",    // ảnh phát kèm (con trỏ CDN), nullable — text thành caption của ảnh
     status: "status",         // AnnouncementStatus — chỉ Approved mới có row tới hạn gửi
     createdBy: "created_by",  // senderId thủ kho chốt (audit: ai xin phát tin toàn hệ)
     // Phòng thủ kho đã chốt — đích báo ngược "đã duyệt / bị từ chối". Cùng vai trò `origin` của
@@ -582,6 +583,7 @@ CREATE TABLE IF NOT EXISTS ${an.table} (
   ${an.col.id}                 uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   ${an.col.kind}               text        NOT NULL,       -- het_hang | ... (soát/thống kê)
   ${an.col.text}               text        NOT NULL,       -- NGUYÊN VĂN gửi đi
+  ${an.col.imageUrl}          text,                       -- ảnh phát kèm (con trỏ CDN), NULL = chỉ có chữ
   ${an.col.status}             smallint    NOT NULL DEFAULT ${AnnouncementStatus.AwaitingApproval},
   ${an.col.createdBy}          text        NOT NULL,       -- senderId thủ kho chốt (audit)
   ${an.col.originChannel}      text        NOT NULL,       -- phòng báo ngược kết quả duyệt
