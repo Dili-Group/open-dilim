@@ -222,6 +222,7 @@ function pollerDeps(over: {
       throw new Error(`lệnh chưa mock: ${name}`);
     },
     specFor: () => over.spec ?? dealerSpec,
+    selfIdsFor: () => SELF_IDS,
     // Mặc định "đồng ý" để test tầng 1 + trần tần suất; nhánh thiếu classify có test riêng.
     classify: over.classify ?? (() => Promise.resolve(true)),
   };
@@ -315,6 +316,25 @@ describe("proactiveTick (tầng 1-3)", () => {
     });
     await proactiveTick(deps, Date.now());
     expect(seen).toEqual([{ recent: 1, capabilities: dealerSpec.judge.capabilities.length }]);
+  });
+
+  // Zalo vọng tin agent về webhook với uid TÀI KHOẢN → history có thêm bản `role: "user"`. Để lọt
+  // vào cổng phán quyết thì trông như người khác vừa nói chen giữa trợ lý và câu chốt.
+  test("tin agent vọng lại không được đưa vào cổng phán quyết", async () => {
+    const seen: string[][] = [];
+    const { deps } = pollerDeps({
+      history: [
+        historyEntry({ msgId: "a1", senderId: "agent", role: "agent", ts: 1_699_999_999_000 }),
+        historyEntry({ msgId: "echo", senderId: SELF_UID, ts: 1_699_999_999_100 }),
+        historyEntry(),
+      ],
+      classify: (input) => {
+        seen.push(input.recent.map((e) => e.msgId));
+        return Promise.resolve(false);
+      },
+    });
+    await proactiveTick(deps, Date.now());
+    expect(seen).toEqual([["a1", historyEntry().msgId]]);
   });
 
   test("channel không còn spec (agent tắt phễu) → câu đang chờ rơi theo", async () => {

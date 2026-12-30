@@ -123,20 +123,7 @@ export async function bootstrap(): Promise<Services> {
   // Phễu proactive (proactive/): tin group không mention agent → gate + hàng chờ Redis; poller
   // (khởi động ở start()) nhặt câu không ai trả lời. Id "chính mình" tra theo config kênh để
   // agent không tự trigger trên tin nó gửi vọng lại webhook.
-  const selfIdsByChannel = new Map<string, readonly string[]>(
-    Object.entries(config.channels).flatMap(([channel, channelConfig]) =>
-      channelConfig === undefined
-        ? []
-        : [
-            [
-              channel,
-              channelConfig.selfUid === undefined
-                ? [channelConfig.agentUid]
-                : [channelConfig.agentUid, channelConfig.selfUid],
-            ] as const,
-          ],
-    ),
-  );
+  const selfIdsFor = buildSelfIdsLookup(config);
   const proactivePending = new RedisProactivePending(commandOf(redis));
   // ProactiveIngest + ingestDeps lắp Ở DƯỚI, sau khi có groupCustomer + usage: bước verify của
   // phễu cần hai cổng đó (phòng đã xác thực, ngân sách còn) trước khi cho câu hỏi vào hàng chờ.
@@ -413,7 +400,7 @@ export async function bootstrap(): Promise<Services> {
   const proactive = new ProactiveIngest({
     pending: proactivePending,
     specFor: (channel, groupId) => proactiveSpecFor(channel, groupId, rooms),
-    selfIdsFor: (channel) => selfIdsByChannel.get(channel) ?? [],
+    selfIdsFor,
     // Verify trước khi vào hàng chờ: phòng đã /ketnoi-daily (spec đòi) + ngân sách phòng còn.
     verify: buildProactiveVerify({ groups: groupCustomer, usage, dedicatedRooms: rooms }),
   });
@@ -467,6 +454,25 @@ export async function bootstrap(): Promise<Services> {
     kbReview,
     proactivePending,
   };
+}
+
+/** Id "chính mình" theo kênh (mention + tài khoản gửi tin) — ingest và poller phễu dùng chung. */
+function buildSelfIdsLookup(config: Services["config"]): (channel: string) => readonly string[] {
+  const selfIdsByChannel = new Map<string, readonly string[]>(
+    Object.entries(config.channels).flatMap(([channel, channelConfig]) =>
+      channelConfig === undefined
+        ? []
+        : [
+            [
+              channel,
+              channelConfig.selfUid === undefined
+                ? [channelConfig.agentUid]
+                : [channelConfig.agentUid, channelConfig.selfUid],
+            ] as const,
+          ],
+    ),
+  );
+  return (channel) => selfIdsByChannel.get(channel) ?? [];
 }
 
 /**
@@ -560,6 +566,7 @@ export async function start(): Promise<RunningSystem> {
             send: commandOf(redis),
             specFor: (channel, groupId) =>
               proactiveSpecFor(channel, groupId, services.dedicatedRooms),
+            selfIdsFor: buildSelfIdsLookup(services.config),
             ...(services.proactiveClassify === undefined
               ? {}
               : { classify: services.proactiveClassify }),

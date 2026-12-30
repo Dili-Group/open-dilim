@@ -23,7 +23,7 @@ import type { ProactiveJudgeSpec } from "./judge-spec.ts";
 import type { PendingQuestion } from "./pending.ts";
 
 /**
- * Bốn mệnh đề, gửi trong MỘT request: Jev chấm chúng độc lập và song song nên thêm câu gần như
+ * Năm mệnh đề, gửi trong MỘT request: Jev chấm chúng độc lập và song song nên thêm câu gần như
  * không thêm độ trễ, chỉ thêm ít token đầu vào.
  */
 export const PROACTIVE_QUESTIONS = {
@@ -53,6 +53,17 @@ export const PROACTIVE_QUESTIONS = {
     true: "Đang cáu, phàn nàn nặng, trách móc, hoặc đòi đền bù.",
     false: "Hỏi bình thường, kể cả khi có giục hay sốt ruột.",
   }),
+  // Câu chốt ("ok e nhé") không nhờ việc gì nên `tu_lam_duoc` chấm thấp (0.34), mà trợ lý hỏi rồi
+  // im khi người ta trả lời thì như bỏ ngang. Đọc riêng `tro_ly_vua_noi` chứ không cho dò cả
+  // `tin_truoc_cau_hoi`: dò cả thì câu hỏi ĐÃ chốt xong vẫn được tính, "ok" lần hai chấm 0.98.
+  dap_lai_tro_ly: noul(
+    "`tro_ly_vua_noi` có hỏi hoặc nhờ xác nhận một điều, và `cau_hoi` có đang đáp lại đúng điều đó không?",
+    {
+      true: "`tro_ly_vua_noi` có câu hỏi hoặc lời nhờ xác nhận, và người này trả lời, đồng ý, chốt, hay đính chính — kể cả chỉ gõ cộc lốc như ok, đúng rồi, ừ.",
+      false:
+        "`tro_ly_vua_noi` rỗng hoặc chỉ báo tin, ghi nhận, chào, dặn lần sau tag — không chờ ai trả lời; hoặc người này chỉ cảm ơn, nói với người khác, hay sang chuyện khác.",
+    },
+  ),
 } as const;
 
 export type ProactiveAnswers = AnswersOf<typeof PROACTIVE_QUESTIONS>;
@@ -68,11 +79,15 @@ export type JudgeVerdict =
  * Thứ tự kiểm là thứ tự ưu tiên: ba cửa "việc của người khác / đã có người lo / đang bức xúc"
  * chặn TRƯỚC, kể cả khi model rất chắc là trợ lý làm được — chen vào mấy tình huống đó gây hại
  * nhiều hơn là giúp.
+ *
+ * Riêng câu đáp lại trợ lý bỏ qua cửa "đích danh": người được gọi ở đó thường chính là trợ lý.
  */
 export function quyetDinh(answers: ProactiveAnswers, spec: ProactiveJudgeSpec): JudgeVerdict {
   const { policy } = spec;
 
-  if (answers.nho_dich_danh.noul >= policy.maxNhoDichDanh) {
+  const dapLaiTroLy = answers.dap_lai_tro_ly.noul >= policy.minDapLaiTroLy;
+
+  if (!dapLaiTroLy && answers.nho_dich_danh.noul >= policy.maxNhoDichDanh) {
     return { nhat: false, lyDo: "nho_dich_danh_nguoi_khac" };
   }
   if (answers.da_co_nguoi_lo.noul >= policy.maxDaCoNguoiLo) {
@@ -82,6 +97,7 @@ export function quyetDinh(answers: ProactiveAnswers, spec: ProactiveJudgeSpec): 
   if (answers.dang_buc_xuc.noul >= policy.maxBucXuc) {
     return { nhat: false, lyDo: "dang_buc_xuc" };
   }
+  if (dapLaiTroLy) return { nhat: true, diem: answers.dap_lai_tro_ly.noul };
   if (answers.tu_lam_duoc.noul < policy.minTuLamDuoc) {
     return { nhat: false, lyDo: "ngoai_pham_vi" };
   }
@@ -120,7 +136,18 @@ export function buildJudgeState(input: JudgeStateInput): unknown {
     tin_truoc_cau_hoi: truoc.map(toLine),
     tin_sau_cau_hoi: sau.map(toLine),
     tro_ly_lam_duoc: spec.capabilities,
+    tro_ly_vua_noi: assistantLastWords(input),
   };
+}
+
+/**
+ * Lời trợ lý nói ngay trước câu đang xét. Người khác đã chen vào giữa → rỗng: "ok" lúc đó có thể
+ * là nói với người ấy. Cắt giữ phần ĐUÔI vì câu hỏi/nhờ xác nhận luôn nằm cuối tin.
+ */
+function assistantLastWords({ question, recent }: JudgeStateInput): string {
+  const last = recent.findLast((e) => e.ts <= question.ts && e.senderId !== question.senderId);
+  if (last?.role !== "agent") return "";
+  return last.text.replace(/\s+/g, " ").trim().slice(-MAX_TEXT_CHARS);
 }
 
 function toLine(entry: HistoryEntry): { ai: string; noi: string } {
@@ -167,7 +194,8 @@ export function buildProactiveClassify(judge: JudgePort): ProactiveClassify {
         `lam_duoc=${answers.tu_lam_duoc.noul.toFixed(2)} ` +
         `dich_danh=${answers.nho_dich_danh.noul.toFixed(2)} ` +
         `co_nguoi_lo=${answers.da_co_nguoi_lo.noul.toFixed(2)} ` +
-        `buc_xuc=${answers.dang_buc_xuc.noul.toFixed(2)}`,
+        `buc_xuc=${answers.dang_buc_xuc.noul.toFixed(2)} ` +
+        `dap_lai=${answers.dap_lai_tro_ly.noul.toFixed(2)}`,
     );
     return verdict.nhat;
   };

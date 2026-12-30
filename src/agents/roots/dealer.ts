@@ -79,6 +79,7 @@ export const dealerProfile: RootAgentProfile = {
       //   dich_danh  hỏi chung 0.12–0.24 · gọi đích danh 0.63–0.93   → vạch 0.50
       //   co_nguoi_lo chưa ai đụng 0.04–0.05 · "để em xem" 0.40      → vạch 0.30 (phải chặn 0.40)
       //   buc_xuc    sốt ruột 0.32 · cáu thật 0.94                   → vạch 0.60
+      //   dap_lai    chốt câu agent hỏi 0.70–0.99 · ok suông/cảm ơn 0.02–0.31 → vạch 0.60 (30/12/2026)
       // Đọc log `[proactive] judge` vài ngày rồi chỉnh lại theo số thật, đừng chỉnh theo cảm
       // giác sau một ca nhặt nhầm.
       policy: {
@@ -86,6 +87,7 @@ export const dealerProfile: RootAgentProfile = {
         maxNhoDichDanh: 0.5,
         maxDaCoNguoiLo: 0.3,
         maxBucXuc: 0.6,
+        minDapLaiTroLy: 0.6,
       },
     },
     waitMs: 30 * 1000,
@@ -99,6 +101,10 @@ export const dealerProfile: RootAgentProfile = {
       "do — hệ thống sẽ nuốt tin đó, cả nhóm không thấy gì. KHÔNG đoán, không hỏi lại lan man.",
       "Khi trả lời: NGẮN hơn bình thường, đi thẳng vào việc, và kết bằng một dòng nhắc nhẹ:",
       "lần sau anh/chị tag em để em thấy ngay ạ.",
+      "NGOẠI LỆ — người này đang ĐÁP LẠI câu em vừa hỏi hoặc vừa nhờ xác nhận (kể cả chỉ gõ \"ok e",
+      `nhé\"): em hỏi thì em phải nói tiếp, KHÔNG được trả ${PROACTIVE_DECLINE}. Còn việc phải làm`,
+      "bằng tool thì làm luôn rồi báo kết quả; hết việc thì chốt lại một câu ngắn, đúng những gì đã",
+      "biết, không hứa thêm việc em không làm được. Không hỏi xác nhận lại lần nữa, không kèm dòng nhắc tag.",
     ].join(" "),
     maxPerRoomPerHour: 10,
     // Phòng chưa /ketnoi-daily: tool đơn/hồ sơ không có phạm vi đại lý → nhặt cũng bó tay.

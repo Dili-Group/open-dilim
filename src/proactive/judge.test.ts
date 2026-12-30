@@ -26,6 +26,7 @@ const SPEC: ProactiveJudgeSpec = {
     maxNhoDichDanh: 0.3,
     maxDaCoNguoiLo: 0.3,
     maxBucXuc: 0.3,
+    minDapLaiTroLy: 0.6,
   },
 };
 
@@ -35,6 +36,7 @@ function answers(over: Partial<ProactiveAnswers> = {}): ProactiveAnswers {
     nho_dich_danh: { noul: 0.05, confidence: 0.9 },
     da_co_nguoi_lo: { noul: 0.05, confidence: 0.9 },
     dang_buc_xuc: { noul: 0.05, confidence: 0.9 },
+    dap_lai_tro_ly: { noul: 0.03, confidence: 0.9 },
     ...over,
   };
 }
@@ -88,6 +90,35 @@ describe("quyetDinh", () => {
   });
 });
 
+// Ca thật 30/12/2026: agent nhờ xác nhận 2 đơn, đại lý chốt "Ok e nhé" không tag → bị bỏ rơi vì
+// câu chốt không phải lời nhờ việc. Điểm dưới đây là số Jev trả cho đúng câu đó.
+describe("quyetDinh — đáp lại câu trợ lý vừa hỏi", () => {
+  const CHOT = {
+    tu_lam_duoc: { noul: 0.34 },
+    nho_dich_danh: { noul: 0.17 },
+    dap_lai_tro_ly: { noul: 0.97 },
+  };
+
+  test("câu chốt → nhặt, dù không nhờ việc gì", () => {
+    expect(quyetDinh(answers(CHOT), SPEC)).toEqual({ nhat: true, diem: 0.97 });
+  });
+
+  test("có gọi tên vẫn nhặt: người được gọi chính là trợ lý", () => {
+    const verdict = quyetDinh(answers({ ...CHOT, nho_dich_danh: { noul: 0.57 } }), SPEC);
+    expect(verdict.nhat).toBe(true);
+  });
+
+  test("trợ lý không hỏi gì mà người ta gõ ok → im, không đáp qua đáp lại mãi", () => {
+    const verdict = quyetDinh(answers({ ...CHOT, dap_lai_tro_ly: { noul: 0.44 } }), SPEC);
+    expect(verdict).toEqual({ nhat: false, lyDo: "ngoai_pham_vi" });
+  });
+
+  test("đã có người lo hoặc đang bức xúc → vẫn đứng ngoài", () => {
+    expect(quyetDinh(answers({ ...CHOT, da_co_nguoi_lo: { noul: 0.8 } }), SPEC).nhat).toBe(false);
+    expect(quyetDinh(answers({ ...CHOT, dang_buc_xuc: { noul: 0.8 } }), SPEC).nhat).toBe(false);
+  });
+});
+
 const QUESTION: PendingQuestion = {
   channel: "zalo",
   conversationId: "G1",
@@ -134,6 +165,28 @@ describe("buildJudgeState", () => {
     expect(state.tro_ly_lam_duoc).toEqual(["tra tình trạng đơn", "tra tiền cần chuyển"]);
     expect(JSON.stringify(state)).not.toContain("U1");
     expect(JSON.stringify(state)).not.toContain("U2");
+  });
+});
+
+describe("buildJudgeState — tro_ly_vua_noi", () => {
+  const vuaNoi = (recent: HistoryEntry[]) =>
+    (buildJudgeState({ question: QUESTION, recent, spec: SPEC }) as Record<string, unknown>)
+      .tro_ly_vua_noi;
+  const agentAsks = entry({ senderId: "agent", role: "agent", text: "2 đơn này phải không chị?" });
+
+  test("lời gần nhất trước câu hỏi là của trợ lý → đưa vào", () => {
+    expect(vuaNoi([agentAsks, entry({ text: QUESTION.text, ts: QUESTION.ts })])).toBe(
+      "2 đơn này phải không chị?",
+    );
+  });
+
+  test("người khác đã nói chen sau trợ lý → rỗng, câu ok có thể là với người đó", () => {
+    expect(vuaNoi([agentAsks, entry({ senderId: "U2", text: "chiều họp nhé", ts: 950 })])).toBe("");
+  });
+
+  test("tin dài → giữ phần ĐUÔI, nơi câu hỏi nằm", () => {
+    const long = { ...agentAsks, text: `${"đơn hàng ".repeat(200)}đúng không chị?` };
+    expect(vuaNoi([long])).toEndWith("đúng không chị?");
   });
 });
 

@@ -40,9 +40,10 @@ tin group !addressedToAgent (gateway.ts → considerProactive, best-effort)
   │          Đây là bộ lọc mạnh nhất: đa số câu hỏi người thật tự trả lời nhau;
   │          agent chỉ nhặt câu BỊ BỎ RƠI.
   │
-  ├─ TẦNG 2  proactive/judge.ts — PHÁN QUYẾT CÓ KIỂU (Jev, xem §14). Một request, 4 mệnh đề
+  ├─ TẦNG 2  proactive/judge.ts — PHÁN QUYẾT CÓ KIỂU (Jev, xem §14). Một request, 5 mệnh đề
   │          `noul` chấm song song: tự làm được không · có nhờ đích danh ai không ·
-  │          đã có người lo chưa · có đang bức xúc không. Code so với NGƯỠNG của agent
+  │          đã có người lo chưa · có đang bức xúc không · có đang đáp lại câu trợ lý vừa hỏi
+  │          không (câu chốt "ok e nhé" → nhặt, dù không nhờ việc gì). Code so với NGƯỠNG của agent
   │          (`ProactiveSpec.judge.policy`) rồi quyết, và ghi lý do từ chối ra log.
   │          FAIL-CLOSED: chưa nối / hỏng / quá hạn → KHÔNG nhặt (khác luật cũ "cho qua",
   │          vì tầng 0 không còn regex gác trước).

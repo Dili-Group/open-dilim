@@ -26,6 +26,8 @@ export interface ProactivePollerDeps {
   readonly send: RedisCommand;
   /** Cùng hàm tra của ingest — spec đổi (agent tắt phễu) thì câu đang chờ cũng rơi theo. */
   readonly specFor: (channel: string, groupId?: string) => ProactiveSpec | undefined;
+  /** Cùng hàm tra của ingest — nhận ra tin agent vọng lại webhook trong history. */
+  readonly selfIdsFor: (channel: string) => readonly string[];
   /**
    * TẦNG 2 — cổng phán quyết (proactive/judge.ts): true = đáng đánh thức agent.
    *
@@ -77,7 +79,11 @@ async function pickUp(deps: ProactivePollerDeps, question: PendingQuestion): Pro
   // Cổng phán quyết dùng LẠI cửa sổ history vừa đọc ở tầng 1 — cùng một dữ kiện, đọc hai lần là
   // tốn công mà còn có thể lệch nhau giữa hai lần gọi.
   if (deps.classify === undefined) return;
-  if (!(await deps.classify({ question, recent, spec: spec.judge }))) return;
+  // Tin agent vọng lại webhook nằm trong history như tin NGƯỜI (uid tài khoản) → bỏ bản vọng, bản
+  // gốc `role: "agent"` đã có sẵn. Giữ lại thì trông như người khác nói chen ngay sau trợ lý.
+  const selfIds = deps.selfIdsFor(question.channel);
+  const spoken = recent.filter((e) => e.role === "agent" || !selfIds.includes(e.senderId));
+  if (!(await deps.classify({ question, recent: spoken, spec: spec.judge }))) return;
 
   await deps.broker.publish(toProactiveEnvelope(question));
 }

@@ -101,7 +101,7 @@ vốn đã ghi Postgres mọi tin.
 
 ## 4. Bộ câu hỏi (DATA, không phải code) — CHỈ `noul`
 
-Một request, bốn mệnh đề đúng/sai. `state` = câu hỏi đang xét + vài lượt history quanh nó +
+Một request, năm mệnh đề đúng/sai. `state` = câu hỏi đang xét + vài lượt history quanh nó +
 danh sách việc agent làm được.
 
 | id | hỏi gì | dùng để |
@@ -110,6 +110,12 @@ danh sách việc agent làm được.
 | `nho_dich_danh` | Người hỏi đang nhờ ĐÍCH DANH một người cụ thể (dù không tag)? | thứ regex không bao giờ bắt được |
 | `da_co_nguoi_lo` | Trong các tin sau câu hỏi, đã có ai đang xử lý việc này chưa? | lớp hai cho tầng 1 (tầng 1 chỉ đếm "có ai nói", không biết nói về gì) |
 | `dang_buc_xuc` | Người hỏi có đang bức xúc không? | khiếu nại nặng → để NGƯỜI xử lý, agent đứng ngoài |
+| `dap_lai_tro_ly` | Trợ lý vừa hỏi/nhờ xác nhận, và câu này đang đáp lại đúng điều đó? | nhặt câu chốt "ok e nhé" — không nhờ việc gì nên `tu_lam_duoc` chỉ 0.34 (thêm 30/12/2026) |
+
+`dap_lai_tro_ly` đọc khoá riêng `tro_ly_vua_noi` (lời trợ lý ngay trước câu đang xét, giữ phần
+đuôi; người khác chen giữa → rỗng). Bản đầu cho dò cả `tin_truoc_cau_hoi` thì câu hỏi đã chốt xong
+vẫn được tính: gõ "ok" lần hai chấm 0.98, agent đáp qua đáp lại mãi. Tách khoá thì còn 0.04.
+Đạt vạch thì bỏ qua cửa `nho_dich_danh`: người được gọi tên ở đó thường chính là trợ lý.
 
 **Vì sao chỉ `noul`** (chốt 21/09/2026, sau lần chạy thật đầu tiên): prod ném
 `[proactive] judge hỏng (200) → jev: "muc_do" trả score lạ` — HTTP 200, nhưng giá trị trả về
@@ -148,9 +154,11 @@ Jev trả số; **ngưỡng và luật là của mình**, để test được kh
 // proactive/judge.ts
 export function quyetDinh(answers: ProactiveAnswers, spec: ProactiveJudgeSpec): JudgeVerdict {
   const { policy } = spec;
-  if (answers.nho_dich_danh.noul >= policy.maxNhoDichDanh) return decline("nho_dich_danh_nguoi_khac");
+  const dapLai = answers.dap_lai_tro_ly.noul >= policy.minDapLaiTroLy;
+  if (!dapLai && answers.nho_dich_danh.noul >= policy.maxNhoDichDanh) return decline("nho_dich_danh_nguoi_khac");
   if (answers.da_co_nguoi_lo.noul >= policy.maxDaCoNguoiLo) return decline("da_co_nguoi_lo");
   if (answers.dang_buc_xuc.noul >= policy.maxBucXuc) return decline("dang_buc_xuc");
+  if (dapLai) return { nhat: true, diem: answers.dap_lai_tro_ly.noul };
   if (answers.tu_lam_duoc.noul < policy.minTuLamDuoc) return decline("ngoai_pham_vi");
   return { nhat: true, diem: answers.tu_lam_duoc.noul };
 }
@@ -170,9 +178,11 @@ Chạy 15 câu mẫu qua `jev-1.13.0` ngày 21/09/2026 (`src/judge/probe.ts`). S
 | `nho_dich_danh` | hỏi chung cả nhóm **0.09–0.27** | gọi đích danh **0.62–0.93** | **0.50** |
 | `da_co_nguoi_lo` | chưa ai đụng **0.04–0.05** | "để em xem" **0.40** · "đang xử lý rồi" **0.86** | **0.30** |
 | `dang_buc_xuc` | hỏi thường **0.04–0.11** · sốt ruột **0.34** | cáu thật **0.94** | **0.60** |
+| `dap_lai_tro_ly` (`jev-1.14.0`, 24 câu × 5 lượt) | ok suông/cảm ơn/chuyện khác **0.02–0.31** | chốt, đính chính **0.70–0.99** | **0.60** |
 
 ```ts
-minTuLamDuoc: 0.70, maxNhoDichDanh: 0.50, maxDaCoNguoiLo: 0.30, maxBucXuc: 0.60
+minTuLamDuoc: 0.70, maxNhoDichDanh: 0.50, maxDaCoNguoiLo: 0.30, maxBucXuc: 0.60,
+minDapLaiTroLy: 0.60
 ```
 
 Hai vạch đáng chú ý:

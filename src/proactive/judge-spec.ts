@@ -19,6 +19,8 @@ export interface JudgePolicy {
   readonly maxDaCoNguoiLo: number;
   /** Từ mức này trở lên coi như người hỏi đang bức xúc → để NGƯỜI xử lý. */
   readonly maxBucXuc: number;
+  /** Từ mức này trở lên coi như người ta đang đáp lại câu trợ lý vừa hỏi → phải nói tiếp. */
+  readonly minDapLaiTroLy: number;
 }
 
 /** Phần khai phễu của một agent. */
