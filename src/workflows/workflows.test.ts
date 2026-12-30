@@ -592,3 +592,13 @@ describe("poller", () => {
     expect(ASK_ORIGIN_ORDER).toBe("hoi-don-goc");
   });
 });
+
+describe("SqlPendingStore — SQL", () => {
+  // Bind param trong vị từ ON CONFLICT chạy được 5 lần rồi mới lỗi 42P10 (Postgres đổi sang generic
+  // plan), nên store giả không bắt được. Canh thẳng câu SQL trong nguồn.
+  test("vị từ ON CONFLICT dùng literal khớp partial index, không bind param", async () => {
+    const source = await Bun.file(new URL("./store.ts", import.meta.url)).text();
+    const predicate = /ON CONFLICT \(workflow, subject\)\s+WHERE (.+)/.exec(source)?.[1];
+    expect(predicate).toBe(`status = ${PendingStatus.Pending} AND subject IS NOT NULL`);
+  });
+});

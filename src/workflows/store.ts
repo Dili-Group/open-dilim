@@ -54,6 +54,9 @@ export class SqlPendingStore implements PendingStore {
     });
     // ON CONFLICT phải nhắc lại vị từ của partial index, nếu không Postgres không suy ra index nào.
     // `subject IS NOT NULL` nằm trong vị từ → việc KHÔNG có khoá thì không bao giờ đụng conflict.
+    // `status = 0` PHẢI là literal (= PendingStatus.Pending), KHÔNG bind param: sau 5 lần chạy trên
+    // một connection, Postgres đổi prepared statement sang generic plan, `status = $n` hết là hằng
+    // → không khớp partial index → 42P10. Lỗi chỉ hiện từ lần thứ 6 nên test tay dễ lọt.
     const rows: unknown = await sql`
       INSERT INTO pending_actions (approval_id, conversation_id, channel, workflow, subject,
                                    state_snapshot, idempotency_key, status, approver, requester_id,
@@ -63,7 +66,7 @@ export class SqlPendingStore implements PendingStore {
               ${PendingStatus.Pending}, ${roomApprover(input.target)}, ${input.requesterId},
               1, ${input.nextRemindAt ?? null}, ${input.expiresAt})
       ON CONFLICT (workflow, subject)
-        WHERE status = ${PendingStatus.Pending} AND subject IS NOT NULL
+        WHERE status = 0 AND subject IS NOT NULL
         DO NOTHING
       RETURNING approval_id, conversation_id, channel, workflow, subject, state_snapshot,
                 status, requester_id, ask_count, next_remind_at, expires_at`;
