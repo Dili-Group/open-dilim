@@ -89,6 +89,7 @@
 │   │   ├── store.ts             #   announcements + announcement_deliveries: 1 row mỗi nhóm nhận
 │   │   ├── poller.ts            #   tick: gửi lượt đã DUYỆT (CAS claim) + retry backoff, KHÔNG qua LLM
 │   │   ├── drafts.ts            #   nháp ở Redis (GETDEL) — chốt được đúng một lần
+│   │   ├── fee-reminder.ts      #   nhắc cước: 1 tin tới nhóm đại lý chủ đơn, không duyệt/không chờ
 │   │   └── rooms.ts             #   group_map enabled − group_block, dedupe theo customer_id
 │   │
 │   ├── scheduler/               # CRON — trigger agent theo lịch (periodic check)

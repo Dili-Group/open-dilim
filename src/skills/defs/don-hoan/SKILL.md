@@ -12,6 +12,8 @@ về. Việc của agent đúng ba phần: **nhận mã → phân loại mã →
 Agent **không có tool tra đơn** ở nhóm này (nhóm kho không thuộc đại lý nào nên mọi tool đơn hàng
 đều không có phạm vi dữ liệu). Đừng hứa tra cứu, đừng đoán đơn.
 
+Tin **đòi cước** ("cho em thu cước đơn này 65k") không thuộc skill này → dùng skill `thu-cuoc`.
+
 ## Luật 1 — Chỉ mã đuôi `DH` mới phải hỏi đại lý
 
 | Mã | Nghĩa | Làm gì |

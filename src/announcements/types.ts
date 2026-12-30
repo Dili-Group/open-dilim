@@ -347,3 +347,28 @@ export interface AnnounceApprovalPort {
 
 /** Re-export để store/poller khỏi phải import chéo sang db/schema chỉ vì một enum. */
 export type { AnnouncementStatusCode, DeliveryStatus };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nhắc cước — một tin tới đúng nhóm đại lý chủ đơn (fee-reminder.ts).
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface FeeReminderInput {
+  /** Mã vận đơn đã chuẩn hoá (HOA, chỉ chữ và số). */
+  readonly trackingNumber: string;
+  /** Cước VND. undefined = người đòi không nói số. */
+  readonly amount?: number;
+  readonly nowMs: number;
+  readonly signal?: AbortSignal;
+}
+
+/** Lỗi hạ tầng (tra đơn, gửi tin) THROW — không có tin nào tới đại lý, gọi lại được. */
+export type FeeReminderOutcome =
+  | { readonly kind: "sent" }
+  | { readonly kind: "already_sent" }
+  | { readonly kind: "unknown_order" }
+  /** Đại lý chưa nối nhóm, hoặc nhóm đang `/block`. */
+  | { readonly kind: "no_room" };
+
+export interface FeeReminderPort {
+  remind(input: FeeReminderInput): Promise<FeeReminderOutcome>;
+}

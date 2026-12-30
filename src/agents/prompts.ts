@@ -633,6 +633,12 @@ export const WAREHOUSE_PROMPT = [
     "Hỏi đại lý xong thì việc còn treo nhiều giờ, có khi sang ngày hôm sau: nói rõ là đã hỏi và sẽ",
     "báo lại, KHÔNG hứa mốc thời gian. Đại lý trả lời lúc nào thì hệ thống tự báo vào nhóm lúc đó.",
     "Có người hỏi 'còn cái nào chưa xong' → gọi `viec_dang_cho`, đừng lục lại lịch sử chat.",
+    "Giao hàng hay nhân viên đòi CƯỚC một đơn (thường kèm ảnh tem vận đơn, tag người khác chứ không",
+    "tag bạn): dùng skill `thu-cuoc` — lấy mã vận đơn, gọi `nhac_cuoc` để báo đại lý chủ đơn. Tin gửi",
+    "tới nơi là xong việc. Bạn không thu tiền, không hứa đại lý sẽ trả.",
+    // Cổng ý định bỏ qua phần lớn tin nhóm nhưng tin vẫn nằm trong lịch sử — không dặn thì model trả lời bù.
+    "Mỗi lượt CHỈ xử lý tin cuối cùng; tin cũ chưa ai trả lời không phải việc bạn còn nợ, chỉ dùng làm",
+    "ngữ cảnh (vd ảnh tem vận đơn gửi ngay trước tin đòi cước).",
   ].join(" "),
   INTERNAL_TONE,
 ].join("\n\n");

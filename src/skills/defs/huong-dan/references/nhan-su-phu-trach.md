@@ -16,6 +16,7 @@ là chỉ **đúng người, đúng số** trong MỘT tin, để đại lý li�
 | Check thông tin khách hàng theo Rule | **Lương Tấn Tài** | 0902430082 |
 | Tiếp nhận khiếu nại, báo vi phạm Rule | **Lương Tấn Tài** | 0902430082 |
 | Hỏi Rule mới nhất, Rule vừa đổi chỗ nào | **Lương Tấn Tài** | 0902430082 |
+| Vấn đề phát sinh với bên giao nhận, thắc mắc cước phí vận chuyển | **Lương Tấn Tài** | 0902430082 |
 
 Số điện thoại **chép nguyên** từ bảng, không rút gọn, không thêm dấu cách/dấu chấm. Tên viết đủ họ
 tên lần đầu, các lần sau gọi *chị Huyền* / *anh Tài* là được.

@@ -107,6 +107,40 @@ export function kiemKhoRoom(groupId: string | undefined): DedicatedRoom | undefi
   };
 }
 
+/**
+ * Tin giao hàng/nhân viên đòi cước: "Cho em thu cước đơn này vs nha mn @Chú Tài @Dì Ngà 65k". Tin
+ * tag NGƯỜI KHÁC chứ không tag agent. "đã thu cước" là báo xong việc → không khớp.
+ */
+const HANGHOAN_TRIGGERS: readonly RegExp[] = [
+  /(?<!\p{L})(?<!(?:đã|da)\s+)thu\s+(?:(?:hộ|ho|tiền|tien|phí|phi)\s+)*c[uư][oơớ]c/iu,
+];
+
+/**
+ * CHỈ việc đòi cước được tự đánh thức agent. Đọc mã hoàn, hỏi tiến độ vẫn phải @agent như trước:
+ * nhóm này trao đổi cả ngày, mở rộng là agent chen vào mọi tin.
+ */
+const HANGHOAN_INTAKE_KINDS: readonly string[] = [
+  "người giao hàng hoặc nhân viên đòi/nhắc thanh toán cước phí vận chuyển của một đơn CHƯA trả cước (vd 'đơn này chưa trả ship', 'cho em xin tiền cước 65k')",
+  "gửi bổ sung mã vận đơn hoặc số tiền cước cho một yêu cầu thu cước vừa nêu ở tin trước",
+];
+
+/**
+ * Nhóm hàng hoàn (kênh `zalo-kho`) — agent vẫn là Warehouse như mặc định của kênh; khai ở đây chỉ để
+ * tin đòi cước không tag agent cũng thành lượt. `groupId` undefined = chưa khai env
+ * `ZALO_HANGHOAN_GROUP_ID` → nhóm chạy y như cũ, phải @agent.
+ */
+export function hangHoanRoom(groupId: string | undefined): DedicatedRoom | undefined {
+  const id = groupId?.trim();
+  if (id === undefined || id === "") return undefined;
+  return {
+    channel: "zalo-kho",
+    groupId: id,
+    agentType: AgentType.Warehouse,
+    templateTriggers: HANGHOAN_TRIGGERS,
+    intakeKinds: HANGHOAN_INTAKE_KINDS,
+  };
+}
+
 /** Phòng chuyên dụng khớp (kênh, nhóm). `groupId` undefined = chat 1-1 → không bao giờ khớp. */
 export function dedicatedRoomOf(
   rooms: readonly DedicatedRoom[],

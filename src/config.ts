@@ -578,6 +578,10 @@ export const CONFIG = {
   // nhóm xác nhận. Thiếu env = agent kiểm kho TẮT, nhóm đó do agent Warehouse phục vụ như cũ.
   kiemKhoGroupId: optional("ZALO_KIEMKHO_GROUP_ID"),
 
+  // Nhóm HÀNG HOÀN (kênh `zalo-kho`) — khai để tin giao hàng đòi cước tự đánh thức agent kho mà
+  // không cần @agent. Thiếu env = nhóm vẫn do agent Warehouse phục vụ, nhưng chỉ khi được @.
+  hangHoanGroupId: optional("ZALO_HANGHOAN_GROUP_ID"),
+
   // Sentry (báo lỗi từ xa). Optional: thiếu SENTRY_DSN → tắt hẳn, app chạy như cũ.
   // tracesSampleRate mặc định 0 = chỉ gửi lỗi, không gửi trace (trace tốn quota, chưa cần).
   sentry: {

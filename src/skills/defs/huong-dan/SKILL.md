@@ -1,6 +1,6 @@
 ---
 name: huong-dan
-description: Chỉ đại lý CÁCH LÀM và cấp link tài liệu chính thức — quên mật khẩu / đăng nhập app, ký hợp đồng, đăng ký MST hộ kinh doanh, ký rules hệ thống, lấy API Key và gắn webhook PosCake (Pancake POS) để đơn tự về hệ thống, tích hợp đơn vị vận chuyển (Viettel Post, GHN, SPX) trong Cài đặt, cách tạo đơn trên app, quy trình thanh toán - COD - hoá đơn, giờ shipper lấy hàng, địa chỉ kho, bảng giá niêm yết, drive tài liệu, group cộng đồng, ai phụ trách việc gì (trùng đơn, bán sai giá, đăng ký sale mới, khiếu nại - vi phạm Rule), và cách dùng DiLiM CRM (đăng nhập CRM, link mời sale, khách hàng, lịch chăm sóc, lên đơn CRM, kiểm tra trùng đơn, hộp thư Fanpage, kết nối Zalo, hoa hồng - doanh thu, mức chạy ads, chia khách, báo cáo ads, quản lý đội, đào tạo). Load khi đại lý hỏi "làm sao", "cách nào", "hướng dẫn", "link ở đâu", "chưa biết làm", "quên mật khẩu", "đăng ký ở đâu", "API key", "webhook", "poscake", "pancake", "liên hệ ai", "ai phụ trách", "trùng đơn", "khiếu nại", "đăng ký sale", "CRM", "hoa hồng", "chia khách", "hộp thư", "chăm sóc khách".
+description: Chỉ đại lý CÁCH LÀM và cấp link tài liệu chính thức — quên mật khẩu / đăng nhập app, ký hợp đồng, đăng ký MST hộ kinh doanh, ký rules hệ thống, lấy API Key và gắn webhook PosCake (Pancake POS) để đơn tự về hệ thống, tích hợp đơn vị vận chuyển (Viettel Post, GHN, SPX) trong Cài đặt, cách tạo đơn trên app, quy trình thanh toán - COD - hoá đơn, giờ shipper lấy hàng, địa chỉ kho, bảng giá niêm yết, drive tài liệu, group cộng đồng, ai phụ trách việc gì (trùng đơn, bán sai giá, đăng ký sale mới, khiếu nại - vi phạm Rule, cước vận chuyển - bên giao nhận), và cách dùng DiLiM CRM (đăng nhập CRM, link mời sale, khách hàng, lịch chăm sóc, lên đơn CRM, kiểm tra trùng đơn, hộp thư Fanpage, kết nối Zalo, hoa hồng - doanh thu, mức chạy ads, chia khách, báo cáo ads, quản lý đội, đào tạo). Load khi đại lý hỏi "làm sao", "cách nào", "hướng dẫn", "link ở đâu", "chưa biết làm", "quên mật khẩu", "đăng ký ở đâu", "API key", "webhook", "poscake", "pancake", "liên hệ ai", "ai phụ trách", "trùng đơn", "khiếu nại", "đăng ký sale", "CRM", "hoa hồng", "chia khách", "hộp thư", "chăm sóc khách".
 agents: dealer
 ---
 
@@ -22,7 +22,7 @@ tiền bao nhiêu, bậc nào) — việc đó ở skill khác.
 | Lên đơn xong trả tiền kiểu gì, COD về khi nào, hoá đơn ra sao | `references/thanh-toan-cod.md` |
 | Mấy giờ shipper lấy hàng, kho ở đâu | `references/kho-lay-hang.md` |
 | Bảng giá niêm yết, drive tài liệu, vào group nào | `references/tai-lieu-group.md` |
-| Trùng đơn, bán sai giá, đăng ký đại lý/sale mới, check khách theo Rule, khiếu nại / vi phạm Rule — **liên hệ ai** | `references/nhan-su-phu-trach.md` |
+| Trùng đơn, bán sai giá, đăng ký đại lý/sale mới, check khách theo Rule, khiếu nại / vi phạm Rule, cước vận chuyển / bên giao nhận — **liên hệ ai** | `references/nhan-su-phu-trach.md` |
 
 ### DiLiM CRM — hệ thống KHÁC app đại lý
 

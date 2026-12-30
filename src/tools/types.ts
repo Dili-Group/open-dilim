@@ -4,7 +4,7 @@
 // nghiệp vụ LLM sinh (mã đơn, ngày...). Act-as handle (userId/customerId) bind từ identity
 // SERVER-SIDE qua closure lúc dựng tool cho request — xem buildTools(identity) trong index.ts.
 
-import type { AnnouncePort } from "../announcements/types.ts";
+import type { AnnouncePort, FeeReminderPort } from "../announcements/types.ts";
 import type { OutboundMedia } from "../broadcast/types.ts";
 import type { Identity } from "../flash-command/types.ts";
 import type {
@@ -125,6 +125,8 @@ export interface ToolContext {
    * undefined = chưa nối → tool trả lỗi nghiệp vụ.
    */
   readonly announce?: AnnouncePort;
+  /** Cổng nhắc cước: một tin tới nhóm đại lý chủ đơn. undefined = chưa nối → tool trả lỗi. */
+  readonly feeReminder?: FeeReminderPort;
   /**
    * Cổng GẮN zalo user id vào hồ sơ khách theo số điện thoại. Cổng duy nhất của agent khách lẻ —
    * ghi một chiều, không đọc ngược (người nhắn chưa xác thực được là ai).

@@ -46,6 +46,7 @@ import {
   buildNoticeSendTool,
   buildNoticeStatusTool,
 } from "./impl/announce/notice.ts";
+import { buildFeeReminderTool } from "./impl/announce/nhac-cuoc.ts";
 import { HET_HANG_FLOW, VAN_HANH_FLOW } from "./impl/announce/flows.ts";
 
 /** Bộ tool ai cũng có: biết mình là ai + đọc skill/reference. Không chạm dữ liệu nghiệp vụ. */
@@ -303,6 +304,11 @@ export const WAREHOUSE_ANNOUNCE_TOOLS: readonly ToolFactory[] = [
   (ctx: ToolContext): Tool => buildNoticeDraftTool(ctx, HET_HANG_FLOW),
   (ctx: ToolContext): Tool => buildNoticeSendTool(ctx, HET_HANG_FLOW),
   (ctx: ToolContext): Tool => buildNoticeStatusTool(ctx, HET_HANG_FLOW),
+];
+
+/** Nhắc cước: giao hàng đòi cước → MỘT tin tới nhóm đại lý chủ đơn. Không duyệt, không chờ trả lời. */
+export const FEE_REMINDER_TOOLS: readonly ToolFactory[] = [
+  (ctx: ToolContext): Tool => buildFeeReminderTool(ctx),
 ];
 
 /**

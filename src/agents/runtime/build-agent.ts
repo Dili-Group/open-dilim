@@ -107,6 +107,7 @@ class ProfileRootAgent implements RootAgent {
           doc: this.deps.doc,
           workflow: this.deps.workflow,
           announce: this.deps.announce,
+          feeReminder: this.deps.feeReminder,
           customerZalo: this.deps.customerZalo,
           orderConfirm: this.deps.orderConfirm,
           retailPricing: this.deps.retailPricing,

@@ -39,6 +39,7 @@ describe("registry (defs thật)", () => {
       "nhan-tin-nhieu-doan",
       "noi-voi-co-chu",
       "thong-bao-chung",
+      "thu-cuoc",
       "thuong-du-lich-nhat",
       "tpbs-dung-luat",
       "tu-van-san-pham-dilim",
@@ -231,6 +232,7 @@ describe("registry (defs thật)", () => {
     expect(ref).toContain("Trương Thị Mỹ Huyền");
     expect(ref).toContain("0363699432");
     expect(ref).toContain("Lương Tấn Tài");
+    expect(ref).toMatch(/cước phí vận chuyển.*Lương Tấn Tài.*0902430082/);
     expect(ref).toContain("0902430082");
     expect(ref).toContain("không gán bừa");
     // Link văn bản gốc nằm trong bảng link chuẩn của hub.

@@ -63,6 +63,7 @@ import {
 } from "../workflows/index.ts";
 import {
   AnnouncementService,
+  FeeReminderService,
   RedisDraftStore,
   SqlAnnouncementStore,
   SqlDealerRoomLookup,
@@ -303,6 +304,16 @@ export async function bootstrap(): Promise<Services> {
   }
   const announce = new AnnouncementService(announceDeps);
 
+  const identityRepo = new SqlIdentityRepo(commandOf(redis));
+  const feeReminder = new FeeReminderService({
+    owners: new AgentApiOrderOwnerPort(agentApi),
+    rooms: new SqlCustomerRoomLookup(),
+    isBlocked: (room) => identityRepo.isGroupBlocked(room),
+    dedupe,
+    broadcaster,
+    history,
+  });
+
   // Model phán quyết dùng chung: chọn sub-agent (root khai `subRouting`), tầng 2 phễu proactive,
   // cổng ý định phòng chuyên dụng. Dựng TRƯỚC registry vì agent cầm nó từ lúc dựng.
   const judge =
@@ -330,6 +341,7 @@ export async function bootstrap(): Promise<Services> {
     mcp,
     workflow,
     announce,
+    feeReminder,
     customerZalo,
     orderConfirm,
     retailPricing,
@@ -351,7 +363,6 @@ export async function bootstrap(): Promise<Services> {
   // Cache-aside Redis (session 8h) chặn trước Postgres; chỉ cache nhân_viên/đại_lý.
   const identity = new CachedIdentityResolver(new SqlIdentityResolver(groupCustomer), commandOf(redis));
   // Port flash command: ghi định danh (Postgres) + gọi hệ vận hành (verify token, tra đại lý).
-  const identityRepo = new SqlIdentityRepo(commandOf(redis));
   const ops = new OperationalOpsPort();
   // MỘT instance cho cả hai đầu: poller đọc/claim, flash command `/lich` thêm-sửa-xoá. Cùng bảng
   // scheduler_jobs → việc nhân viên vừa đặt là việc tick sau lên lịch.

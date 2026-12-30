@@ -23,6 +23,15 @@ Không lấy số của tool này trả lời câu hỏi của tool kia, không 
 chuyển tiền*. Vì vậy: **muốn đơn được đi thì LUÔN tạo phiếu thanh toán gộp — kể cả chỉ 1 đơn.**
 Phiếu 1 mã là hợp lệ.
 
+## Cước vận chuyển chưa thanh toán
+
+Nhóm có tin nhắc *"mã vận đơn … chưa thanh toán cước phí"* và đại lý hỏi trả ở đâu → **vào App thanh
+toán phần cước đó** là xong. Đây KHÔNG phải tiền hàng: không gọi `tra_tien_can_chuyen`, không tạo
+phiếu, không gửi QR nạp ví.
+
+Chỉ khi đại lý **thắc mắc hoặc gặp trục trặc** (sao có cước, cước sai, đã trả mà vẫn bị nhắc) mới đưa
+đầu mối vận chuyển: anh **Lương Tấn Tài** (0902430082).
+
 ## Đối soát tiền ví — `tra_lich_su_vi`
 
 Đại lý thắc mắc tiền VÍ ("em nạp rồi sao ví chưa lên", "sao ví bị trừ", "số dư lệch") → gọi

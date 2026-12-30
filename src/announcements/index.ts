@@ -6,6 +6,7 @@
 // tools/agents/worker cần hằng số hay kiểu thì import thẳng `./types.ts` (file LÁ).
 
 export { AnnouncementService, DRAFT_TTL_SEC } from "./service.ts";
+export { FeeReminderService } from "./fee-reminder.ts";
 export { SqlAnnouncementStore } from "./store.ts";
 export { SqlDealerRoomLookup } from "./rooms.ts";
 export { RedisDraftStore } from "./drafts.ts";

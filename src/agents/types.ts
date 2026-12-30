@@ -1,7 +1,7 @@
 // types.ts — hợp đồng tầng agents. File LÁ: registry.ts và roots/* cùng import từ đây nên không
 // tạo cycle (contract ← root agent ← registry).
 
-import type { AnnouncePort } from "../announcements/types.ts";
+import type { AnnouncePort, FeeReminderPort } from "../announcements/types.ts";
 import type { OutboundMedia } from "../broadcast/types.ts";
 import type { Effort } from "../config.ts";
 import type { LLMProvider } from "../llm/types.ts";
@@ -111,6 +111,8 @@ export interface AgentDeps {
    * định duyệt nằm ở `AnnounceApprovalPort`, cổng đó KHÔNG đi qua agent. undefined = chưa nối.
    */
   readonly announce?: AnnouncePort;
+  /** Cổng nhắc cước cho tool `nhac_cuoc`. undefined = chưa nối → tool trả lỗi nghiệp vụ. */
+  readonly feeReminder?: FeeReminderPort;
   /** Cổng GẮN zalo user id vào hồ sơ khách cho tool `ghi_nhan_khach`. undefined = chưa nối. */
   readonly customerZalo?: CustomerZaloLinkPort;
   /** Cổng SỔ XÁC NHẬN ĐƠN (nhóm BS Sơn). undefined = chưa nối → tool trả lỗi nghiệp vụ. */

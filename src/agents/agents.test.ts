@@ -28,7 +28,7 @@ import { SALE_FACEBOOK_PROMPT } from "./prompts.ts";
 import { tuVanSanPhamSub } from "./roots/sale-facebook/subs/tu-van-san-pham.ts";
 import { buildRootAgent } from "./runtime/build-agent.ts";
 import { resolveAgentType } from "./router.ts";
-import { matchesTemplate, xacNhanRoom } from "./dedicated-rooms.ts";
+import { hangHoanRoom, matchesTemplate, xacNhanRoom } from "./dedicated-rooms.ts";
 import { AgentType, type ReplyCheck, type RootAgentProfile, type SubAgent } from "./types.ts";
 import type { AgentConfig, AgentDeps } from "./types.ts";
 
@@ -543,6 +543,23 @@ describe("khuôn tin phòng chuyên dụng", () => {
     for (const text of ["ok em", "bác sĩ gọi chưa ạ", "hôm nay nhiều ca quá", "KQ: 94734 đã chốt"]) {
       expect(matchesTemplate(room, text)).toBe(false);
     }
+  });
+
+  test("nhóm hàng hoàn: tin đòi cước tag người khác vẫn khớp, agent vẫn là Warehouse", () => {
+    const hangHoan = hangHoanRoom("GROUP-HH");
+    if (hangHoan === undefined) throw new Error("hangHoanRoom phải dựng được với id hợp lệ");
+    for (const text of [
+      "Cho em thu cước đơn này vs nha mn @Chú Tài @Dì Ngà 65k",
+      "cho em thu tiền cước đơn này",
+      "cho e thu cuoc don nay",
+    ]) {
+      expect(matchesTemplate(hangHoan, text)).toBe(true);
+    }
+    for (const text of ["em đã thu cước rồi nhé", "10093412 hoàn về", "ok em"]) {
+      expect(matchesTemplate(hangHoan, text)).toBe(false);
+    }
+    expect(resolveAgentType("zalo-kho", "GROUP-HH", [hangHoan])).toBe(AgentType.Warehouse);
+    expect(hangHoanRoom(" ")).toBeUndefined();
   });
 
   test("phòng khai loại tin để model phán quyết đối chiếu", () => {

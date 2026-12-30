@@ -12,6 +12,7 @@ import { internalOpsSpec } from "../../state/specs.ts";
 import {
   COMMON_TOOLS,
   DOC_TOOLS,
+  FEE_REMINDER_TOOLS,
   VISION_TOOLS,
   WAREHOUSE_ANNOUNCE_TOOLS,
   WORKFLOW_ASK_TOOLS,
@@ -38,5 +39,7 @@ export const warehouseProfile: RootAgentProfile = {
     // Xin phát tin hết hàng cho toàn bộ đại lý. Tool tự gate theo `role_slug = warehouse`, và
     // đường phát còn một cửa nữa: người duyệt đích danh gõ /duyet-thongbao. Agent chỉ soạn và xin.
     ...WAREHOUSE_ANNOUNCE_TOOLS,
+    // Giao hàng đòi cước → báo đại lý chủ đơn một tin.
+    ...FEE_REMINDER_TOOLS,
   ],
 };
